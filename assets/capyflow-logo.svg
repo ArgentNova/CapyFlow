@@ -1,12 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
   <title id="title">CapyFlow</title>
-  <desc id="desc">A calm capybara above a flowing check mark</desc>
-  <rect width="256" height="256" rx="70" fill="#183e38"/>
-  <path d="M44 170c9-12 23-13 37-7l18 8c19 8 35 3 49-13l31-35" fill="none" stroke="#9ed0ba" stroke-width="13" stroke-linecap="round"/>
-  <path d="M61 136V91c0-24 15-42 37-47l4-10c3-8 14-8 19 0l5 8h16l5-8c5-8 16-8 19 0l4 10c22 5 37 23 37 47v38c0 19-15 34-34 34H95c-19 0-34-11-34-27Z" fill="#d7a76b"/>
-  <path d="M83 113c0-13 13-23 29-23h32c16 0 29 10 29 23v15c0 12-11 21-25 21h-40c-14 0-25-9-25-21Z" fill="#efd3a7"/>
-  <circle cx="98" cy="82" r="6" fill="#183e38"/><circle cx="158" cy="82" r="6" fill="#183e38"/>
-  <path d="M116 118c4-4 20-4 24 0-1 5-6 8-12 8s-11-3-12-8Z" fill="#183e38"/>
-  <path d="M117 136c7 5 15 5 22 0" fill="none" stroke="#835c3d" stroke-width="4" stroke-linecap="round"/>
-  <path d="m171 179 12 12 27-29" fill="none" stroke="#f3d48e" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <desc id="desc">A capybara balances a mandarin on its head as a wave curls into a check mark.</desc>
+  <g stroke="#39251f" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="#ff8b23" d="M100 61C97 42 114 31 130 35C151 29 168 44 163 63C157 86 104 86 100 61Z"/>
+    <path fill="#51b989" stroke-width="6" d="M130 35Q104 40 100 13Q126 10 130 35Z"/>
+    <path fill="none" stroke="#ffda79" stroke-width="6" d="M112 55Q113 49 119 48"/>
+    <path fill="#e7a560" stroke="none" d="M37 176C39 152 42 119 66 93C53 73 76 54 93 75C116 62 143 63 166 80L205 109C217 118 220 133 218 150L215 175L132 207Z"/>
+    <path fill="#cc7d45" stroke="none" d="M37 176C39 152 42 119 66 93L70 95C54 160 94 177 156 174L125 202Z"/>
+    <path fill="none" stroke-width="6" d="M77 84Q80 82 83 87"/>
+    <path fill="#af653e" stroke="none" d="M179 90L205 109C217 118 220 133 218 150L215 175L145 202C130 166 142 111 179 90Z"/>
+    <path fill="none" d="M37 172C39 152 42 119 66 93C53 73 76 54 93 75C116 62 143 63 166 80L205 109C217 118 220 133 218 150L215 170"/>
+    <path fill="#39251f" stroke="none" d="M186 114C189 110 201 120 201 126C201 131 193 132 188 128C184 124 183 118 186 114Z"/>
+    <path fill="none" d="M105 119Q117 130 132 116"/>
+    <path fill="none" stroke="#ec8058" stroke-width="10" d="M99 141L111 140"/>
+    <path fill="none" stroke-width="7" d="M179 155Q192 170 217 156"/>
+    <path fill="#22b39d" stroke="#123f40" d="M13 177C45 156 82 167 109 179C143 194 157 160 189 169C208 174 225 164 243 171C202 180 174 236 126 236C76 236 69 180 13 177Z"/>
+    <path fill="none" stroke="#fffbed" stroke-width="6.1" d="M111.4 205L122.2 215.8L144.6 194.2"/>
+  </g>
 </svg>
