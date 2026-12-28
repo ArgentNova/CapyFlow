@@ -7,38 +7,25 @@
   <p><a href="README.md">English</a> · 简体中文 · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a></p>
 </div>
 
-CapyFlow 是面向 Coding Agent 的 AI 开发工作流。你关注需求、确认结果并决定交付范围；Agent 负责推进开发、验证和项目知识维护，在获得授权后执行 Git 交付。
+CapyFlow 是一套接入现有编码 Agent 和 Git 项目的开发工作流框架。你用自然语言描述需求、确认方案和验收结果；Agent 负责调查、实现和验证，并把需求与设计记录留在仓库里，供下次修改时查阅。
 
-**[快速上手](docs/guide.zh-CN.md)** · **[Cross Check](docs/guide.zh-CN.md#cross-check)** · **[切换 Agent](docs/guide.zh-CN.md#恢复与切换-agent)** · **[常见问题](docs/guide.zh-CN.md#配置与常见问题)**
+**[开始使用](docs/guide.zh-CN.md)** · **[从零开始](docs/guide.zh-CN.md#从零开始的项目)** · **[接入已有项目](docs/guide.zh-CN.md#已有项目怎么接入)** · **[命令参考](docs/commands.zh-CN.md)**
 
-## 专注需求，从容开发
+## CapyFlow 适合做什么
 
-- **贯穿完整变更**：从需求、设计到实现、验证和交付，不把文档维护变成额外的归档工作。
-- **知识跟随代码**：需求、设计和变更记录保存在 Git 项目中；本地进度保存在自己的机器上。
-- **Cross Check 不只看差异**：独立审核受影响的调用方、目标分支和历史业务约束。它帮助发现风险，但不能保证发现所有回归。
-- **不依赖聊天记录接续**：在同一工作区根据项目记录和本地进度恢复工作，并可切换已支持的宿主。
-- **交付由你掌控**：开发授权不等于交付授权；提交、推送和创建 PR 前分别检查预览。
+- **开始一项需求**：先和 Agent 把范围、边界和验收条件说清楚，再确认实现方案。
+- **继续上次的工作**：换会话或切换 Agent 时，在同一工作区用项目记录和本地进度接续。
+- **检查改动再交付**：看实际验证结果，必要时用 [Cross Check](docs/guide.zh-CN.md#cross-check) 检查目标分支上的集成风险，再决定是否提交、推送或开 PR。
 
 ## 快速开始
 
-CapyFlow 目前是**尚未发布到 npm 的 Alpha**。已在 Windows 的 OpenCode 和 Claude Code 中实测；其他环境仍需验证。需要 Git 和 Node.js 24.11 或更新的 24.x（也接受 26 及以上）。
+当前为 Alpha，已在 Windows 上用 OpenCode 和 Claude Code 实测。CLI 尚未发布到 npm，按照[安装步骤](docs/guide.zh-CN.md#安装)从源码打包安装即可。
 
-```powershell
-git clone https://github.com/ArgentNova/CapyFlow.git
-cd CapyFlow
-npx.cmd --yes pnpm@10.30.3 install --frozen-lockfile
-npm.cmd pack
-npm.cmd install -g .\capyflow-1.0.0-alpha.1.tgz
-capyflow.cmd --version
-```
-
-进入你要开发的 Git 项目，运行 `capyflow.cmd`，选择宿主并确认安装预览。再用该项目打开新 Agent 会话，例如：
+安装后，在你要开发的 Git 项目里运行 `capyflow.cmd`，选择 Agent 并确认接入。打开新会话，直接说你要做什么：
 
 > 使用 CapyFlow 为订单增加 CSV 导出，保留原有顺序和重复项。先给我看方案，确认后再实现和测试，停在开发完成，不提交。
 
-详细步骤见[安装与第一个任务](docs/guide.zh-CN.md)。
-
-执行权限由宿主管理；独立审核能力取决于宿主及审核员是否可用，本地检查不能证明 GitHub PR 或 CI 状态。
+手头还没有代码？从[新项目的第一个小功能](docs/guide.zh-CN.md#从零开始的项目)入手。有在维护的仓库？先选[一个已有模块中的真实改动](docs/guide.zh-CN.md#已有项目怎么接入)试用。
 
 ## 许可证
 
