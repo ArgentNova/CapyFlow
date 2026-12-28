@@ -1,0 +1,11 @@
+# Independent review
+
+Run `capyflow review start --json` after verification. Inspect `capyflow review context --json` first. Resolve ownership of unrelated changes. In a scoped checkout use `capyflow review context --diff --json` for the baseline patch; otherwise supply only relevant diff excerpts. Check for sensitive content before sharing. Provide both reviewers the same snapshot, approved paths, verification, prior findings and relevant sources including untracked files. With no baseline inspect the full relevant files. Reviewers cannot run Git.
+
+Launch capyflow-spec-reviewer and capyflow-code-reviewer via the host in separate read-only contexts. Hold both replies outside the checkout until both return. Never include sibling responses or the raw progress file. For unsupported roles, timeout or invalid output use `capyflow review unavailable <spec|code> --snapshot <key> --reason "..."`. Resume only pending roles on the same round. Never substitute self-review. Keep the workspace stable until both return.
+
+Submit each real response via `capyflow review submit --file <local-json>` under .capyflow/local. Shape: `{"reviewer":"spec","snapshot":"...","summary":"specific coverage and gaps","findings":[]}`. Each finding requires severity (blocker, warning, suggestion), location, trigger, evidence, impact and remedy. Missing responses, timeouts and malformed data stay pending. Group duplicate causes in the presentation and retain both reports.
+
+Fix confirmed blockers, run affected checks and verify again. Re-review fixes, prior findings and callers; expand scope when contracts change. Never retry past the configured limit (at most three rounds including the first). Refer unresolved blockers to the developer. Report outcomes and remaining risks.
+
+At `human`, wait for a decision before any further work. If the developer requests a fix, verify the changed snapshot and present the new evidence. Only after explicit human approval of that specific snapshot for one additional review, use `capyflow review continue --snapshot <key> --reason "<decision>"`. Obtain both independent reports again. Never infer this permission from authorization to fix or deliver. The automatic count stays exhausted.

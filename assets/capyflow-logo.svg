@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
+  <title id="title">CapyFlow</title>
+  <desc id="desc">A calm capybara above a flowing check mark</desc>
+  <rect width="256" height="256" rx="70" fill="#183e38"/>
+  <path d="M44 170c9-12 23-13 37-7l18 8c19 8 35 3 49-13l31-35" fill="none" stroke="#9ed0ba" stroke-width="13" stroke-linecap="round"/>
+  <path d="M61 136V91c0-24 15-42 37-47l4-10c3-8 14-8 19 0l5 8h16l5-8c5-8 16-8 19 0l4 10c22 5 37 23 37 47v38c0 19-15 34-34 34H95c-19 0-34-11-34-27Z" fill="#d7a76b"/>
+  <path d="M83 113c0-13 13-23 29-23h32c16 0 29 10 29 23v15c0 12-11 21-25 21h-40c-14 0-25-9-25-21Z" fill="#efd3a7"/>
+  <circle cx="98" cy="82" r="6" fill="#183e38"/><circle cx="158" cy="82" r="6" fill="#183e38"/>
+  <path d="M116 118c4-4 20-4 24 0-1 5-6 8-12 8s-11-3-12-8Z" fill="#183e38"/>
+  <path d="M117 136c7 5 15 5 22 0" fill="none" stroke="#835c3d" stroke-width="4" stroke-linecap="round"/>
+  <path d="m171 179 12 12 27-29" fill="none" stroke="#f3d48e" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

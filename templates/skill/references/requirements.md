@@ -1,0 +1,5 @@
+# Confirm a change
+
+Read existing project instructions, requirements, design, historical records, code, callers and tests. Identify downstream flows, compatibility and exceptions. Present a short proposal: scope, exclusions, implementation, acceptance examples, consequences and proposed document edits. Ask only unresolved material questions. Confirm baseline, branch or worktree and optional independent review. Never require a delivery endpoint. Wait for approval before implementation.
+
+Prepare the selected workspace using delivery.md. Save a proposal using `capyflow draft <slug> --title "..." --reason "..." --feature <id...> --task "..." "..." --review on|off --stop development`. Use development for an explicit stop before commit, otherwise reflect the actual stop or omit it. A saved draft is local. After approval maintain features via knowledge.md, then `capyflow confirm`. Check status before editing source. On material changes pause, confirm the revised proposal, update documents, then `capyflow confirm --revision "reason"`. Retain the ID and adjust tasks. Use a new linked draft (`--related <id>`) for a new request after delivery.

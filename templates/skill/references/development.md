@@ -1,0 +1,9 @@
+# Implement and verify
+
+Read `approvalCurrent` and `checkpoint` first. For `reconfirm`, inspect `approvalIssue`, recover any missing records, then follow requirements.md before implementing a revision. For `human`, present unresolved issues and await a human decision. Never reset the round count by opening a duplicate change.
+
+Resume from tasks in status. `capyflow task add "description"`, `task done 1` and `task undo 1` use one-based positions. Implement within confirmed scope. Preserve unrelated edits. Revisit requirements.md on a material change. Update progress after each task. Record unresolved constraints where the next agent will see them.
+
+Discover trusted checks from instructions, manifests, build files, CI and `capyflow checks --json`. Inspect the commands and their effects before execution. Run focused functional checks, reproduce fixed regressions, check interactions and shared callers; expand testing for migrations or public contracts. Without a framework exercise real behavior. Do not run unknown commands automatically. Report missing environments and failures. Never report an unrun check as passed.
+
+Reconcile documents using knowledge.md and compare behavior against every approved acceptance criterion. Record the full verification set via `capyflow verify --checks '{"test":{"status":"passed","evidence":"actual command and result"}}' --accepted "observed acceptance results"`. Use failed or missing for unsuccessful or unavailable checks; save those results even though the command exits nonzero. If review is enabled follow review.md. After fixes repeat affected tests and verification. Run `capyflow complete` explicitly and check `status --json`. Only report completion if ready. Report remaining limitations and ask how far to deliver. Respect an existing stop.
