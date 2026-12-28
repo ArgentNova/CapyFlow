@@ -21,20 +21,22 @@ CapyFlow 是面向 Coding Agent 的 AI 开发工作流。你关注需求、确�
 
 ## 快速开始
 
-CapyFlow 目前是**尚未发布的本地 Alpha**。已在 Windows 的 OpenCode 和 Claude Code 中实测；其他平台和宿主仍需验证。需要 Git 和 Node.js 24.11+（24.x）或 26。
+CapyFlow 目前是**尚未发布到 npm 的 Alpha**。已在 Windows 的 OpenCode 和 Claude Code 中实测；其他环境仍需验证。需要 Git 和 Node.js 24.11 或更新的 24.x（也接受 26 及以上）。
 
 ```powershell
 git clone https://github.com/ArgentNova/CapyFlow.git
 cd CapyFlow
 npx.cmd --yes pnpm@10.30.3 install --frozen-lockfile
-npm.cmd run build
 npm.cmd pack
 npm.cmd install -g .\capyflow-1.0.0-alpha.1.tgz
+capyflow.cmd --version
 ```
 
-在可信的 Git 项目中运行 `capyflow`，检查安装预览并选择宿主。然后告诉 Agent 使用 CapyFlow，例如：
+进入你要开发的 Git 项目，运行 `capyflow.cmd`，选择宿主并确认安装预览。再用该项目打开新 Agent 会话，例如：
 
-> 为订单增加 CSV 导出，保留原有顺序和重复项。完成测试，先不要提交。
+> 使用 CapyFlow 为订单增加 CSV 导出，保留原有顺序和重复项。先给我看方案，确认后再实现和测试，停在开发完成，不提交。
+
+详细步骤见[安装与第一个任务](docs/guide.zh-CN.md)。
 
 执行权限由宿主管理；独立审核能力取决于宿主及审核员是否可用，本地检查不能证明 GitHub PR 或 CI 状态。
 
