@@ -1,4 +1,5 @@
 // Use a fresh, disposable offline installation for each pair of Windows hosts.
+import { currentDraft } from './fixture-draft.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
@@ -108,7 +109,8 @@ for (const name of action === 'run' ? [arg] : hosts) {
       '--design',
       'Replace literal strings in labels.mjs and action.mjs.',
     )
-    cf(
+    currentDraft(
+      cf,
       'draft',
       'labels',
       '--feature',
@@ -133,7 +135,7 @@ for (const name of action === 'run' ? [arg] : hosts) {
     git('hook', 'run', 'pre-commit')
     assert.deepEqual(
       starts().map((e) => e.verb),
-      ['init', 'feature', 'draft', 'confirm', 'status', 'doctor', 'hook'],
+      ['init', 'feature', 'workspace', 'draft', 'draft', 'confirm', 'status', 'doctor', 'hook'],
     )
     record('initial', {
       status,
@@ -205,7 +207,7 @@ for (const name of action === 'run' ? [arg] : hosts) {
   assert.equal(live.sha, sha)
   assert.deepEqual(
     initial.starts.map((e) => e.verb),
-    ['init', 'feature', 'draft', 'confirm', 'status', 'doctor', 'hook'],
+    ['init', 'feature', 'workspace', 'draft', 'draft', 'confirm', 'status', 'doctor', 'hook'],
   )
   assert.equal(initial.status.root, cwd)
   assert.ok(initial.status.approvalCurrent && initial.status.checkpoint === 'tasks')

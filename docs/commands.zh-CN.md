@@ -6,11 +6,12 @@
 
 CapyFlow 安装一个名为 `capyflow` 的 Skill。它告诉 Agent 何时调查、何时等待确认、何时验证或交付。接入后的入口位于 `<宿主目录>/skills/capyflow/SKILL.md`：OpenCode 的宿主目录为 `.opencode/`，Claude Code 为 `.claude/`，Codex 为 `.agents/`。
 
-[Skill 入口](../templates/skill/SKILL.md)要求 Agent 先读取当前工作区的实时状态，再按需要加载以下六份指引。
+[Skill 入口](../templates/skill/SKILL.md)要求 Agent 先读取当前工作区的实时状态，再按需要加载以下七份指引。
 
 | 指引 | 负责什么 |
 | --- | --- |
 | [Requirements · 需求](../templates/skill/references/requirements.md) | 调查现有行为和约束，提出范围、排除项、设计和验收条件；澄清工作区、基线和审核选择，等待用户确认后再实现。实质修订须重新确认。 |
+| [Workspace · 开工设置](../templates/skill/references/workspace.md) | 提案确认后，收集基线、开发分支、工作区、审核和停止点，等待用户批准完整预览再准备工作区。已有变更沿用原 ID 和进度。 |
 | [Development · 开发](../templates/skill/references/development.md) | 按已确认范围完成任务，实际运行检查、核对验收条件并记录结果；证据过期时重验，达到完成条件后收尾。 |
 | [Review · 独立开发审核](../templates/skill/references/review.md) | 让需求审核员和代码审核员分别检查同一快照；报告缺席或阻塞项，修复后重验，达到自动轮次上限时等待人工决定。 |
 | [Cross Check · 合入前检查](../templates/skill/references/cross-check.md) | 针对指定目标分支检查候选合并、受影响的调用方和历史约束。由独立审核员报告风险与覆盖缺口，用户决定是否合入。 |
@@ -29,7 +30,7 @@ CapyFlow 安装一个名为 `capyflow` 的 Skill。它告诉 Agent 何时调查�
 | --- | --- |
 | `--json` | 输出结构化 JSON。安装、配置和恢复命令不会在这种模式下打开交互菜单。 |
 | `--lang <language>` | 指定 CLI 语言：`zh-CN` 或 `en`。通常只影响本次调用；接入命令应用时会记录工作区语言。 |
-| `-h`、`--help` | 显示 CLI、命令或子命令的帮助。`docs` 和 `review` 命令组还提供 `help [command]`，可指定要查看的子命令。 |
+| `-h`、`--help` | 显示 CLI、命令或子命令的帮助。`docs`、`review` 和 `workspace` 命令组还提供 `help [command]`，可指定要查看的子命令。 |
 | `-V`、`--version` | 显示已安装的 CLI 版本。 |
 
 ### 接入项目与维护
@@ -64,7 +65,7 @@ CapyFlow 安装一个名为 `capyflow` 的 Skill。它告诉 Agent 何时调查�
 
 ### 选择分支与工作区
 
-`capyflow branch <name>` 预览创建或复用开发分支。指定 `--worktree` 时在独立目录检出；省略时，新建分支会在当前工作区切换，要求当前工作区干净且未选中变更。
+`capyflow branch <name>` 单独预览创建或复用开发分支。指定 `--worktree` 时在独立目录检出；在当前工作区切换时要求没有未提交改动或正在进行的变更。新建托管变更时由 [`draft`](#提案与确认) 一并准备工作区。
 
 | 参数 | 用途 |
 | --- | --- |
@@ -89,7 +90,9 @@ CapyFlow 安装一个名为 `capyflow` 的 Skill。它告诉 Agent 何时调查�
 
 ### 提案与确认
 
-**`capyflow draft <slug>`**：创建本地草案，并在当前 worktree 选中它。草案记录当前分支和基线，不会切换分支或创建项目变更文档。
+**`capyflow workspace options`**：只读列出当前状态、worktree、本地分支和本地缓存的远程跟踪分支，不执行 fetch。无专用参数。
+
+**`capyflow draft <slug>`**：预览开工计划，经批准后创建或选择工作区，并在目标 worktree 保存、选中本地草案。预览和应用都从原工作区运行；应用后在返回的 `root` 核对状态。若中途失败，先核对实际 Git 状态和变更记录，已创建的分支或目录不会自动删除。
 
 | 参数 | 用途 |
 | --- | --- |
@@ -100,8 +103,17 @@ CapyFlow 安装一个名为 `capyflow` 的 Skill。它告诉 Agent 何时调查�
 | `--task <tasks...>` | 草案的初始任务列表。 |
 | `--related <ids...>` | 关联的已有变更 ID。 |
 | `--reverts <ids...>` | 本次要回退的已有变更 ID；它只记录关系。 |
-| `--review <on\|off>` | 是否在本次变更启用开发审核。未提供时用配置；没有默认且未强制审核时必须明确选择。项目强制审核时不能关闭。 |
-| `--stop <step>` | 交付停止点，默认 `unset`；取值见 [Git 交付](#git-交付)。 |
+| `--mode <mode>` **必填** | `current` 沿用当前分支；`branch` 在当前工作区新建分支；`worktree` 在新目录新建分支；`reuse` 复用已有分支；`initial` 仅用于没有提交和分支引用的空仓库。 |
+| `--base <ref>` | 基线分支。本地或远程跟踪分支均可；名称有歧义时用完整引用。除 `initial` 必须省略外，其他模式必填。 |
+| `--branch <name>` **必填** | 开发用的本地分支；`current` 和 `initial` 必须与当前分支一致，且不能选受保护分支作为开发分支。 |
+| `--worktree <directory>` | `worktree` 模式必填；`reuse` 可用来指定目标目录，复用已检出的分支时须指向实际工作区。其他模式不能使用。相对路径按原工作区根目录解析。 |
+| `--review <on\|off>` **必填** | 是否启用开发审核；项目或目标分支强制审核时只能选 `on`。 |
+| `--stop <step>` **必填** | 交付停止点，取值为 `development`、`commit`、`push` 或 `pr`。 |
+| `--target <branch>` | PR 的合入目标。仅在 `--stop pr` 时使用且必填，必须不同于开发分支。 |
+| `--preview` | 只读取并显示开工计划，返回与计划及工作区绑定的令牌。与 `--approve` 二选一。 |
+| `--approve <token>` | 用预览返回的令牌执行同一计划，替代 `--preview`。预览内容有变化时须重新批准。 |
+
+`status --json` 中的 `workspaceSetup` 保留最初的设置，旧变更显示 `null`；当前停止点以 `state.delivery.stop` 为准。
 
 **`capyflow confirm`**：记录用户已确认的范围和设计。首次确认会检查引用、写入项目变更记录并进入开发；修订时更新确认范围并使旧验证失效。
 
@@ -160,10 +172,10 @@ CapyFlow 安装一个名为 `capyflow` 的 Skill。它告诉 Agent 何时调查�
 
 | 命令 | 用途与参数 |
 | --- | --- |
-| `capyflow limit <step>` | 记录用户明确选择的交付上限。`development` 停在开发完成，`commit` 到本地提交，`push` 到远程推送，`pr` 到开 PR；`unset` 表示未指定上限，仍需各步授权。 |
+| `capyflow limit <step>` | 记录用户明确选择的交付上限。`development` 停在开发完成，`commit` 到本地提交，`push` 到远程推送，`pr` 到开 PR。 |
 | `capyflow commit --files <paths...> [--message <subject>] [--approve <token>]` | 预览或提交指定文件。`--files` 必填，传相对仓库根目录的变更文件路径；`--message` 自定义提交主题，省略时从功能 ID 和变更标题生成。 |
 | `capyflow push <remote> <target> [--approve <token>]` | 预览或把当前 `HEAD` 推到远程。`<remote>` 是已有 Git 远程名；`<target>` 是**接收推送的远程分支名**。 |
-| `capyflow pr <remote> <target> --body <text> [--approve <token>]` | 预览或为当前分支创建 GitHub PR。`<remote>` 是 GitHub 远程名；`<target>` 是**要合入的目标分支名**；`--body` 必填，用作 PR 正文。要求开发已完成、准确的源提交已推送，且 `gh` 已认证。 |
+| `capyflow pr <remote> <target> --body <text> [--retarget] [--approve <token>]` | 预览或为当前分支创建 GitHub PR。`<remote>` 是 GitHub 远程名；`<target>` 是**要合入的目标分支名**；`--body` 必填，用作 PR 正文。若目标与开工记录不同，用户确认后在预览和批准调用中均传 `--retarget`；它不改写原始记录或已有 PR。要求开发已完成、准确的源提交已推送，且 `gh` 已认证。 |
 
 `--approve <token>` 是提交、推送和开 PR 各自预览返回的令牌。省略时不执行相应 Git 交付操作；预览变化后需要重新批准。选中同一个文件同时有暂存和未暂存改动时，提交会拒绝该选区。
 

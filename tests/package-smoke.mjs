@@ -7,7 +7,9 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 
 const parent = mkdtempSync(join(tmpdir(), 'CapyFlow 安装 '))
-const tarball = resolve(process.argv[2] ?? 'capyflow-1.0.0-alpha.1.tgz')
+const tarball = resolve(
+  process.argv[2] ?? `capyflow-${JSON.parse(readFileSync('package.json', 'utf8')).version}.tgz`,
+)
 const prefix = join(parent, 'tools'),
   cwd = join(parent, 'test repo')
 const windows = process.platform === 'win32'
@@ -94,17 +96,18 @@ try {
   cli('init', '--agents', 'opencode', 'claude-code', '--lang', 'zh-CN', '--apply')
   assert.deepEqual(cli('init').changes, [])
   assert.equal(cli('doctor').healthy, true)
+  let references = 0
   for (const host of ['.claude', '.opencode']) {
     const base = join(cwd, host, 'skills', 'capyflow')
     const main = readFileSync(join(base, 'SKILL.md'), 'utf8')
     assert.match(main, /`checkpoint: complete` means finalization is still pending/)
     assert.match(main, /`capyflow complete --json`.*`capyflow status --json`/)
     assert.match(main, /`checkpoint: completed` and `ready: true`/)
-    const links = [
-      ...readFileSync(join(base, 'SKILL.md'), 'utf8').matchAll(/\]\((references\/[^)]+\.md)\)/g),
-    ]
-    assert.equal(links.length, 6)
-    for (const [, ref] of links) assert.ok(readFileSync(join(base, ref), 'utf8').trim().length > 100)
+    const links = new Set([...main.matchAll(/\]\((references\/[^)]+\.md)\)/g)].map((m) => m[1]))
+    assert.equal(links.size, 7)
+    assert.ok(links.has('references/workspace.md'))
+    for (const ref of links) assert.ok(readFileSync(join(base, ref), 'utf8').trim().length > 100)
+    references += links.size
     const delivery = readFileSync(join(base, 'references/delivery.md'), 'utf8')
     assert.match(delivery, /ask which belong to this change\. Stop there\. Preserve the index and worktree/)
     assert.match(delivery, /fresh CLI preview before requesting approval/)
@@ -125,7 +128,7 @@ try {
     globalPrefix: 'isolated',
     upgradedFromFixture: oldVersion,
     preservedSecondProject: true,
-    references: 12,
+    references,
     offlineHook: true,
     clean: true,
   })

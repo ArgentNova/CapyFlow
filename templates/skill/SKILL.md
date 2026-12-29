@@ -11,6 +11,8 @@ On a managed handoff, stay read-only if live status or resume fails. Report the 
 
 If `checkpoint` is `human`, stop. Explain the unresolved findings and ask the developer for a decision. Do not recommend an automatic retry, start another fix or review, or deliver. Read the review guide before acting on a new human decision.
 
+For each NEW managed change, stay read-only through proposal approval, then follow [Requirements](references/requirements.md) and [Workspace](references/workspace.md) before any writes. Invoke OpenCode `question` or Claude Code `AskUserQuestion` for setup and final preview approval. “Start” / “开始吧” does not choose a baseline, worktree, review or stop. Never silently choose the current checkout. An existing change (including one with `workspaceSetup: null` from an older CLI) keeps its ID and checkpoint; never recreate or reconfigure it on upgrade, resume or revision.
+
 Select by impact. Explain or investigate without writes when asked to discuss. Fix isolated typos directly and verify locally. A one-line change to business behavior still needs confirmation. Load only the pertinent references:
 
 - [Requirements](references/requirements.md): discover, confirm or revise intent.

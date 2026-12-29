@@ -13,7 +13,7 @@ npx.cmd --yes pnpm@10.30.3 install --frozen-lockfile
 npm.cmd run typecheck
 npm.cmd test
 npm.cmd pack
-npm.cmd install -g .\capyflow-1.0.0-alpha.1.tgz
+npm.cmd install -g .\capyflow-1.0.0-alpha.2.tgz
 capyflow --version
 ```
 

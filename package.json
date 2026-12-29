@@ -1,6 +1,6 @@
 {
   "name": "capyflow",
-  "version": "1.0.0-alpha.1",
+  "version": "1.0.0-alpha.2",
   "description": "Local, Git-backed development workflow for coding agents",
   "license": "MIT",
   "type": "module",

@@ -1,6 +1,7 @@
 // E2E-03 and E2E-08: produce deterministic pending states for read-only host recovery.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { execFileSync, spawnSync } from 'node:child_process'
+import { currentDraft } from './fixture-draft.mjs'
 import assert from 'node:assert/strict'
 import { resolve, join } from 'node:path'
 
@@ -36,7 +37,8 @@ for (const name of ['provider', 'rounds']) {
     '--design',
     'Map status in screen(status).',
   )
-  const { id } = cf(
+  const { id } = currentDraft(
+    cf,
     'draft',
     'login',
     '--title',

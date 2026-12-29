@@ -13,7 +13,7 @@ git clone https://github.com/ArgentNova/CapyFlow.git
 cd CapyFlow
 npx.cmd --yes pnpm@10.30.3 install --frozen-lockfile
 npm.cmd pack
-npm.cmd install -g .\capyflow-1.0.0-alpha.1.tgz
+npm.cmd install -g .\capyflow-1.0.0-alpha.2.tgz
 capyflow --version
 ```
 
@@ -29,7 +29,7 @@ capyflow --version
 
 ### 3. 发起第一项需求
 
-在刚接入的项目中打开 Agent 会话，说「使用 CapyFlow」，再描述你想要的行为。先看它给出的方案和验收条件；需要时选择沿用当前分支、新建分支或用独立 worktree，并决定是否启用独立审核。你可以在验收时再明确停在开发完成、提交、推送还是开 PR。下面选一个与你相符的场景试一次。
+在刚接入的项目中打开 Agent 会话，说「使用 CapyFlow」，再描述你想要的行为。先确认方案和验收条件；再选基线分支、开发分支与 worktree，以及独立审核和交付停止点。开 PR 要另选合入目标。核对开工预览并明确批准后，Agent 才会准备工作区并建立草案。你可以先选「开发完成」，验收后再决定是否延长到提交、推送或开 PR。下面选一个与你相符的场景试一次。
 
 ## 从零开始的项目
 
@@ -71,6 +71,12 @@ capyflow --version
 > 用 CapyFlow 继续订单导出。先告诉我当前选中的变更、分支、做到哪一步，以及接下来准备做什么。
 
 有多个变更时核对 ID；暂停过的任务要显式恢复，再读一次实时状态。如果恢复失败，先解决原因再改文件。换机器时，只能接续实际同步过去的提交和记录。见[查询、暂停与继续](commands.zh-CN.md#查询暂停与继续)。
+
+### 升级时继续旧变更
+
+先停下旧会话并记下 `capyflow status --json` 中的变更 ID、分支、任务和停止点。更新 CLI 后，在每个已接入的 worktree 独立运行 `capyflow update --json` 检查预览，确认后用 `capyflow update --apply`。新会话用 `capyflow doctor` 和 `capyflow status --json` 核对接入及进度；有受跟踪文件变化时，检查旧验证是否仍有效。
+
+旧变更的 `workspaceSetup: null` 表示创建时尚未记录开工设置。保留原 ID、基线和进度，在原 worktree 接着做；只在新建变更时走开工选择。
 
 ## 配置与常见问题
 

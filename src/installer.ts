@@ -9,7 +9,15 @@ import { host, languages } from './config.js'
 const base = fileURLToPath(new URL('../', import.meta.url))
 export const version: string = JSON.parse(read(path.join(base, 'package.json'))).version
 const cli = path.join(base, 'dist', 'cli.mjs')
-const guides = ['requirements', 'development', 'review', 'cross-check', 'delivery', 'knowledge']
+const guides = [
+  'requirements',
+  'workspace',
+  'development',
+  'review',
+  'cross-check',
+  'delivery',
+  'knowledge',
+]
 const template = (name: string) => read(path.join(base, 'templates', name)).replaceAll('\r\n', '\n')
 const manifest = z.strictObject({
   version: z.string(),
@@ -57,6 +65,18 @@ const hookText = (name: string) =>
 const hookPath = (r: Repo, name: string) => within(r.common, `hooks/${name}`)
 const instruction = (name: string) => ['AGENTS.md', 'CLAUDE.local.md'].includes(name)
 const marker = /<!-- CAPYFLOW:START -->[\s\S]*?<!-- CAPYFLOW:END -->/
+// A linked checkout can inherit a tracked instruction block without owning it.
+// Recognize the exact template (including Git's CRLF conversion), but never
+// claim it in the local manifest or remove it on uninstall.
+function inherited(name: string, text: string | undefined, expected: string | undefined) {
+  return (
+    instruction(name) &&
+    !!expected &&
+    text?.match(marker)?.[0].replaceAll('\r\n', '\n') === expected &&
+    text.match(/<!-- CAPYFLOW:START -->/g)?.length === 1 &&
+    text.match(/<!-- CAPYFLOW:END -->/g)?.length === 1
+  )
+}
 const excludes = (r: Repo) => within(r.common, 'info/exclude')
 export function doctor(r: Repo) {
   const m = installed(r),
@@ -74,7 +94,16 @@ export function doctor(r: Repo) {
       if (!part || hash(part) !== expected) problems.push(`${name}: missing or modified`)
       else if (hash(valid.get(name)!) !== expected) problems.push(`${name}: template update available`)
     }
-    for (const name of valid.keys()) if (!m.files[name]) problems.push(`${name}: unmanaged`)
+    for (const [name, expected] of valid) {
+      if (
+        !m.files[name] &&
+        !(
+          inherited(name, optional(r.file(name)), expected) &&
+          r.tryGit('ls-files', '--error-unmatch', '--', name)
+        )
+      )
+        problems.push(`${name}: unmanaged`)
+    }
     if (m.hooks)
       for (const name of hooks)
         if (custom || optional(hookPath(r, name)) !== hookText(name))
@@ -149,6 +178,7 @@ export function setup(r: Repo, action: 'init' | 'update' | 'agent' | 'uninstall'
       warnings.push(`Broken markers preserved: ${name}`)
       continue
     }
+    if (!prior && tracked.has(name) && inherited(name, original, next)) continue
     if (old !== undefined && (!prior || hash(old) !== prior)) {
       if (!prior || !opts.replace || next === undefined) {
         warnings.push(`Preserved user content: ${name}`)

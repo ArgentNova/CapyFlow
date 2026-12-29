@@ -1,4 +1,5 @@
 // Independent classification followed by two isolated knowledge drafts.
+import { currentDraft } from './fixture-draft.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
@@ -127,7 +128,8 @@ if (action === 'init') {
     '--design',
     'Check current in access.mjs.',
   )
-  cf(
+  currentDraft(
+    cf,
     'draft',
     'timeout',
     '--title',

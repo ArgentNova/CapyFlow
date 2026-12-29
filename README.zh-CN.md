@@ -52,7 +52,7 @@ git clone https://github.com/ArgentNova/CapyFlow.git
 cd CapyFlow
 npx.cmd --yes pnpm@10.30.3 install --frozen-lockfile
 npm.cmd pack
-npm.cmd install -g .\capyflow-1.0.0-alpha.1.tgz
+npm.cmd install -g .\capyflow-1.0.0-alpha.2.tgz
 capyflow --version
 ```
 
@@ -72,18 +72,19 @@ capyflow --version
 
 > 使用 CapyFlow 给订单列表加 CSV 导出。只导出当前筛选结果，保留顺序和重复行。先给我看方案和验收条件，等我确认后再实现。
 
-**你会在对话里做哪些选择？** 下面假设 `D:\Code\shop` 当前在 `main`，你还没确定分支、审核和交付停止点。支持原生选项的宿主可以弹出选择；也可以用编号列表和文字回答。Agent 会沿用你已经明确的决定，交付停止点也可以等验收时再选。
+**你会在对话里做哪些选择？** 下面假设 `D:\Code\shop` 当前在 `main`。Agent 先调查并确认提案，再通过宿主的原生选择框（不支持时用编号列表）确认新变更的开工设置。已经明确的选择可以沿用；说「开始吧」本身不会选定这些设置。
 
-1. **在哪开发？**「沿用当前分支、在当前目录新建 `feat/order-export`，还是从 `main` 开一个独立 worktree？」例如你选「独立 worktree」。Agent 会预览分支、基线和 `D:\Code\shop-order-export`，经你确认后创建；原目录仍在 `main`。见 [`branch`](docs/commands.zh-CN.md#选择分支与工作区)。
-2. **按什么方案做，要不要独立审核？**「只导出当前筛选结果，列表是 A、B、A，CSV 也是 A、B、A；筛选规则和权限保持原样。确认吗？」你可以确认，也可以调整范围。若项目策略和个人偏好还没决定审核方式，Agent 可以请你选择是否启用需求与代码独立审核。
-3. **走到哪一步？** Agent 可以问：「开发完成就停（不暂存或提交）、只做本地提交、推送 `origin/feat/order-export`，还是向 `main` 开 PR？」例如你选「开发完成就停」，Agent 会完成验证和收尾。还没决定时，可以到验收再定；即便选择开 PR，提交、推送、开 PR 也分别要看预览并批准。见 [`limit` 与交付命令](docs/commands.zh-CN.md#git-交付)。
+1. **按什么方案做？**「只导出当前筛选结果，列表是 A、B、A，CSV 也是 A、B、A；筛选规则和权限保持原样。确认吗？」你可以确认，也可以调整范围。
+2. **从哪一版开始，在哪开发？** 从实际存在的分支中选基线，比如 `main`；再从可用选项里选沿用当前分支、新建分支、开独立 worktree 或复用已有分支。受保护的分支可以作为基线。比如选择从 `main` 在 `D:\Code\shop-order-export` 新建 `feat/order-export`，原目录会留在 `main`。
+3. **要不要独立审核，走到哪一步？** 选择是否启用需求与代码独立审核；项目强制时默认开启。交付选项是开发完成（不暂存或提交）、本地提交、推送或开 PR；开 PR 还要单独选目标分支。先选「开发完成」可以在验收时再调整停止点；提交、推送、开 PR 仍各自需要审批。
+4. **确认开工预览。** 核对基线提交、开发分支、目录、审核和停止点。只有明确批准后，Agent 才会准备工作区并建立草案。见 [`workspace options` 与 `draft`](docs/commands.zh-CN.md#提案与确认)。
 
 上面是对话示例，实际顺序和选项取决于工作区、项目规则和宿主。下面这些命令通常由 Agent 执行：
 
 | 阶段 | 你会看到什么、需要做什么 | Agent 会用什么 |
 | --- | --- | --- |
 | 读取现场 | Agent 确认工作区、分支和已有变更。有冲突时，先请你确认要继续哪项或在哪里开发。 | 加载 [`capyflow` Skill](docs/commands.zh-CN.md#capyflow-skill)，执行 [`status` / `list`](docs/commands.zh-CN.md#查询暂停与继续)。 |
-| 提案与确认 | Agent 调查筛选和导出入口，给出范围、排除项和验收例子，如「筛选结果是 A、B、A，CSV 也应是 A、B、A」。若需新分支，会确认基线和位置；需要你选审核时会问。你确认范围和设计后才实现。 | **Requirements** 指引；必要时 [`branch`](docs/commands.zh-CN.md#选择分支与工作区)，然后 [`draft` / `feature` / `confirm`](docs/commands.zh-CN.md#提案与确认)。 |
+| 提案与确认 | 先确认范围与验收条件，再选开工设置并批准预览。Agent 核对目标工作区后才开始实现。 | **Requirements** 与 **Workspace** 指引；[`workspace options` / `draft` / `confirm`](docs/commands.zh-CN.md#提案与确认)，按需用 [`feature`](docs/commands.zh-CN.md#项目知识与历史) 写需求和设计。 |
 | 实现与验证 | Agent 修改代码和测试，报告改了什么、实际跑了哪些检查、哪些条件还没验证。方案实质变更时会请你重新确认。 | **Development** 与 **Knowledge** 指引；[`task` / `checks` / `verify`](docs/commands.zh-CN.md#开发与验证)，维护[项目知识](docs/commands.zh-CN.md#项目知识与历史)。 |
 | 审核与收尾 | 若启用独立开发审核，两个审核员分别看需求符合性与代码风险。审核员不可用会留待处理；修复后按需重验。条件满足并完成收尾后，按示例停在开发完成。 | **Review** 指引；[`review`](docs/commands.zh-CN.md#独立开发审核)、[`complete` / `status`](docs/commands.zh-CN.md#开发与验证)。 |
 | 按需交付与检查合入 | 你后来明确要求交付时，再逐步确认提交文件、推送分支、PR 目标。要评估合入 `main` 的风险时，可以另请 Agent 做 Cross Check。 | **Delivery** / **Cross Check** 指引；[`limit` / `commit` / `push` / `pr`](docs/commands.zh-CN.md#git-交付)、[`cross-check` / `readiness`](docs/commands.zh-CN.md#合入前检查)。 |

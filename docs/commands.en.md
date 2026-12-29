@@ -11,6 +11,7 @@ The [Skill entry point](../templates/skill/SKILL.md) tells the agent to read the
 | Guidance | Responsibility |
 | --- | --- |
 | [Requirements](../templates/skill/references/requirements.md) | Investigate behavior and constraints. Propose scope, exclusions, design and acceptance criteria. Confirm the workspace, baseline and review choice. Wait for approval before implementing or making a material revision. |
+| [Workspace](../templates/skill/references/workspace.md) | After proposal approval, collect the baseline, development branch, workspace, review choice and delivery stop. Wait for approval of the complete preview before setup. Existing work keeps its ID and progress. |
 | [Development](../templates/skill/references/development.md) | Implement the approved scope, run checks, compare results with acceptance criteria, and record evidence. Reverify stale evidence and finalize once the requirements for completion are met. |
 | [Review](../templates/skill/references/review.md) | Give separate requirements and code reviewers the same snapshot. Report unavailable roles or blockers, reverify fixes, and wait for a human decision after the automatic round limit. |
 | [Cross Check](../templates/skill/references/cross-check.md) | Have an independent reviewer assess a candidate merge, affected callers and historical constraints against a specific target. Report integration risks and coverage gaps for the user's merge decision. |
@@ -29,7 +30,7 @@ The [Skill entry point](../templates/skill/SKILL.md) tells the agent to read the
 | --- | --- |
 | `--json` | Return structured JSON. Disables interactive prompts for setup, configuration and resume. |
 | `--lang <language>` | Select the CLI language: `zh-CN` or `en`. Typically applies to the current invocation; applying setup records the worktree language. |
-| `-h`, `--help` | Show CLI, command or subcommand help. The `docs` and `review` command groups also provide `help [command]` to look up a subcommand by name. |
+| `-h`, `--help` | Show CLI, command or subcommand help. The `docs`, `review` and `workspace` command groups also provide `help [command]` to look up a subcommand by name. |
 | `-V`, `--version` | Print the installed CLI version. |
 
 ### Setup and maintenance
@@ -64,7 +65,7 @@ The [Skill entry point](../templates/skill/SKILL.md) tells the agent to read the
 
 ### Choose a branch and worktree
 
-`capyflow branch <name>` previews creating or reusing a branch. `--worktree` checks it out in a separate directory. Without it, creating a branch switches the current worktree and requires a clean checkout with no selected change.
+`capyflow branch <name>` previews standalone branch creation or reuse. `--worktree` checks it out in a separate directory. Switching the current worktree requires a clean checkout with no active change. For a new managed change, [`draft`](#propose-and-confirm) prepares the workspace as part of the setup.
 
 | Parameter | Purpose |
 | --- | --- |
@@ -89,7 +90,9 @@ The [Skill entry point](../templates/skill/SKILL.md) tells the agent to read the
 
 ### Propose and confirm
 
-**`capyflow draft <slug>`** creates a local draft and selects it in the current worktree. It records the current branch and baseline and does not switch branches or write a project change record.
+**`capyflow workspace options`** lists the current state, worktrees, local branches and cached remote-tracking branches. It is read-only and does not fetch. No command-specific options.
+
+**`capyflow draft <slug>`** previews the plan, then prepares or selects the worktree and saves the draft there after approval. Run both preview and approval from the original worktree; afterward, check status at the returned `root`. On failure, inspect the actual Git state and change status before retrying. Any branch or directory already created is not automatically removed.
 
 | Parameter | Purpose |
 | --- | --- |
@@ -100,8 +103,17 @@ The [Skill entry point](../templates/skill/SKILL.md) tells the agent to read the
 | `--task <tasks...>` | Initial task list. |
 | `--related <ids...>` | IDs of related change records. |
 | `--reverts <ids...>` | IDs of changes this work reverts. This records the relationship only. |
-| `--review <on\|off>` | Enable or disable development review for this change. Defaults to configured preferences or policy. An explicit choice is required if neither determines it, and required review cannot be disabled. |
-| `--stop <step>` | Delivery stop. Defaults to `unset`; see [Git delivery](#git-delivery) for values. |
+| `--mode <mode>` **required** | `current` keeps the current branch; `branch` creates a branch in the current checkout; `worktree` creates a branch in a new directory; `reuse` uses an existing branch; `initial` starts an empty repository with no commits or branch refs. |
+| `--base <ref>` | Baseline branch, local or remote-tracking. Use a full ref to resolve ambiguity. Required except in `initial` mode, where it must be omitted. |
+| `--branch <name>` **required** | Local development branch. Must match the current branch in `current` and `initial` modes. A protected branch cannot be used as the development branch. |
+| `--worktree <directory>` | Required in `worktree` mode; optional for `reuse` to specify a directory, and must identify the actual worktree when reusing a checked-out branch. Not allowed in other modes. Relative paths resolve from the original worktree root. |
+| `--review <on\|off>` **required** | Enable or disable development review. Required review for the project or development branch cannot be disabled. |
+| `--stop <step>` **required** | Delivery stop: `development`, `commit`, `push`, or `pr`. |
+| `--target <branch>` | PR target, required only for `--stop pr` and forbidden otherwise. Must differ from the development branch. |
+| `--preview` | Show the plan without writing and return a token bound to the plan and worktree. Mutually exclusive with `--approve`. |
+| `--approve <token>` | Apply the identical plan with the token from the preview, replacing `--preview`. If the preview changes, obtain fresh approval. |
+
+`workspaceSetup` in `status --json` retains the original choices; it is `null` for older changes. `state.delivery.stop` is the current delivery stop.
 
 **`capyflow confirm`** records the scope and design approved by the user. First confirmation checks references, writes the project change record and moves into development. A revision updates the confirmed scope and invalidates old verification.
 
@@ -160,10 +172,10 @@ Reports include `reviewer`, `snapshot`, `summary` and `findings`. Each finding i
 
 | Command | Purpose and parameters |
 | --- | --- |
-| `capyflow limit <step>` | Record the explicitly chosen delivery limit: `development` stops after development, `commit` after a local commit, `push` after pushing, and `pr` after opening a PR. `unset` means no limit has been specified; individual approvals still apply. |
+| `capyflow limit <step>` | Record the explicitly chosen delivery limit: `development` stops after development, `commit` after a local commit, `push` after pushing, and `pr` after opening a PR. |
 | `capyflow commit --files <paths...> [--message <subject>] [--approve <token>]` | Preview or commit selected changes. `--files` is required and takes changed paths relative to the repository root. `--message` supplies a subject; the default uses the feature ID and change title. |
 | `capyflow push <remote> <target> [--approve <token>]` | Preview or push the current `HEAD`. `<remote>` is an existing Git remote name; `<target>` is the **remote branch that receives the push**. |
-| `capyflow pr <remote> <target> --body <text> [--approve <token>]` | Preview or open a GitHub PR for the current branch. `<remote>` is a GitHub remote name; `<target>` is the **branch to merge into**; `--body` is the required PR description. Requires finalized development, the exact source commit already pushed, and authenticated `gh`. |
+| `capyflow pr <remote> <target> --body <text> [--retarget] [--approve <token>]` | Preview or open a GitHub PR for the current branch. `<remote>` is a GitHub remote name; `<target>` is the **branch to merge into**; `--body` is the required description. If the user approves changing the original target, supply `--retarget` in both the preview and approval calls; it does not rewrite the original setup or edit an existing PR. Requires finalized development, the exact source commit already pushed, and authenticated `gh`. |
 
 `--approve <token>` is the token returned by the preview for that commit, push or PR. Without it the delivery operation doesn't run. If the preview changes, obtain fresh approval. A commit refuses selected files that have both staged and unstaged edits.
 

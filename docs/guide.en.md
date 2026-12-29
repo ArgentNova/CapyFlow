@@ -13,7 +13,7 @@ git clone https://github.com/ArgentNova/CapyFlow.git
 cd CapyFlow
 npx.cmd --yes pnpm@10.30.3 install --frozen-lockfile
 npm.cmd pack
-npm.cmd install -g .\capyflow-1.0.0-alpha.1.tgz
+npm.cmd install -g .\capyflow-1.0.0-alpha.2.tgz
 capyflow --version
 ```
 
@@ -29,7 +29,7 @@ Language and agent selection are enough for a first run. CapyFlow creates a defa
 
 ### 3. Start your first change
 
-Open an agent session in the project, say “Use CapyFlow”, and describe what you want. Review the plan and acceptance criteria. When needed, choose whether to stay on the current branch, create a branch, or use a separate worktree, and whether to use independent review. You can wait until acceptance to decide whether to stop at development complete, commit, push, or open a PR. Try the scenario below that fits your project.
+Open an agent session in the project, say “Use CapyFlow”, and describe what you want. Approve the plan and acceptance criteria, then choose a baseline branch, development branch and worktree, independent review, and a delivery stop. If you choose PR, select the merge target separately. The agent prepares the worktree and creates the draft after you approve the setup preview. You can pick development complete and decide at acceptance whether to extend the stop to commit, push, or PR. Try the scenario below that fits your project.
 
 ## Starting a new project
 
@@ -71,6 +71,12 @@ Stop the previous writer, then open the new session in the **same worktree** wit
 > Use CapyFlow to continue order export. Tell me the selected change, branch, current checkpoint and next step first.
 
 Confirm the ID if there are multiple changes. Explicitly resume paused work and read the live state again before editing. If status or resume fails, resolve it before writing. On another machine, only synced records and commits are available. See [Inspect, pause and resume](commands.en.md#inspect-pause-and-resume).
+
+### Continue older work after upgrading
+
+Stop the previous session and note the change ID, branch, tasks and delivery stop from `capyflow status --json`. After upgrading the CLI, preview `capyflow update --json` separately in each integrated worktree and apply with `capyflow update --apply` after review. In the new session, check `capyflow doctor` and `capyflow status --json`. Check whether verification is still current if tracked files changed.
+
+Older changes show `workspaceSetup: null` because their setup choices were not recorded separately. Keep the original ID, baseline, worktree and progress. Setup selection is for new changes.
 
 ## Configuration and troubleshooting
 

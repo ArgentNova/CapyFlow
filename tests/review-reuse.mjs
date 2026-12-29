@@ -1,5 +1,6 @@
 import { reviewSessions } from './read-only-reviewers.mjs'
 // Measure reviewer sessions separately from Git and CLI checks.
+import { currentDraft } from './fixture-draft.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdirSync, writeFileSync, existsSync, realpathSync } from 'node:fs'
@@ -70,7 +71,8 @@ if (action === 'init') {
     '--design',
     'Keep heading(orders) in orders.mjs. Pass the array length to orderLabel in a new label.mjs. Inputs are arrays; invalid inputs are out of scope.',
   )
-  cf(
+  currentDraft(
+    cf,
     'draft',
     'empty',
     '--feature',
@@ -305,6 +307,8 @@ assert.deepEqual(
     'init',
     'doctor',
     'feature',
+    'workspace',
+    'draft',
     'draft',
     'confirm',
     'task',

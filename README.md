@@ -52,7 +52,7 @@ git clone https://github.com/ArgentNova/CapyFlow.git
 cd CapyFlow
 npx.cmd --yes pnpm@10.30.3 install --frozen-lockfile
 npm.cmd pack
-npm.cmd install -g .\capyflow-1.0.0-alpha.1.tgz
+npm.cmd install -g .\capyflow-1.0.0-alpha.2.tgz
 capyflow --version
 ```
 
@@ -70,18 +70,19 @@ Start a session in `shop` and say:
 
 > Use CapyFlow to add CSV export for the order list. Export only the filtered rows and preserve order and duplicates. Show me the plan and acceptance criteria and wait for my approval before implementing.
 
-**What will you be asked to choose?** Suppose `D:\Code\shop` is on `main` and you haven't picked a branch, review mode or delivery stop. The host can offer native choices or the agent can present numbered options in chat. It reuses decisions you've already made, and you can defer the delivery choice until acceptance.
+**What will you be asked to choose?** Suppose `D:\Code\shop` is on `main`. The agent investigates and asks you to approve the proposal first, then presents setup choices through the host's native form or a numbered list. It carries forward explicit choices; saying “start” alone doesn't select them.
 
-1. **Where should the work happen?** “Stay on this branch, create `feat/order-export` in this checkout, or start from `main` in a separate worktree?” If you choose the worktree, the agent previews the branch, baseline and `D:\Code\shop-order-export`. After approval it creates the worktree and leaves the original checkout on `main`. See [`branch`](docs/commands.en.md#choose-a-branch-and-worktree).
-2. **What's the plan, and should it get independent review?** “I'll export the filtered rows without changing filter rules or permissions. If the list contains A, B, A, so does the CSV. Does that match your intent?” Approve or revise the scope. If policy or a personal default hasn't settled the review choice, the agent can ask whether to enable independent requirements and code reviews.
-3. **How far should it go?** The agent can ask: “Stop at development complete (no staging or commit), commit locally, push to `origin/feat/order-export`, or open a PR into `main`?” Choose development complete to stop after verification and finalization. You can also decide later. Even if you choose PR, commit, push and PR creation each require their own preview and approval. See [`limit` and delivery commands](docs/commands.en.md#git-delivery).
+1. **What's the plan?** “I'll export the filtered rows without changing filter rules or permissions. If the list contains A, B, A, so does the CSV. Does that match your intent?” Approve or revise the scope.
+2. **Which baseline and workspace?** Pick a real branch such as `main` as the baseline, then choose from the available options: stay on the current branch, create a branch here, use a separate worktree, or reuse an existing branch. A protected branch can still be a baseline. For instance, use `feat/order-export` in `D:\Code\shop-order-export` and leave the original checkout on `main`.
+3. **Review, and how far should it go?** Choose independent requirements and code review unless policy requires it. Choose where to stop: development complete (no staging or commit), local commit, push, or PR. For a PR, choose the target separately. You can choose development complete now and extend the stop at acceptance; commit, push and PR still require separate approvals.
+4. **Approve the setup preview.** Check the baseline commit, branch, directory, review and stopping point. The agent prepares the worktree and saves the draft only after approval. See [`workspace options` and `draft`](docs/commands.en.md#propose-and-confirm).
 
 The order and options depend on the current worktree, project rules and host. The agent normally runs the commands below:
 
 | Stage | What you see or decide | What the agent uses |
 | --- | --- | --- |
 | Check the workspace | The agent identifies the checkout and current change. If there is ambiguity, confirm which work or directory to use. | Load the [`capyflow` Skill](docs/commands.en.md#capyflow-skill) and run [`status` / `list`](docs/commands.en.md#inspect-pause-and-resume). |
-| Propose and confirm | Review scope, exclusions, and an acceptance example: filtered rows A, B, A should export as A, B, A. Confirm the plan and, if needed, the workspace and review choice. | **Requirements** guidance; [`branch`](docs/commands.en.md#choose-a-branch-and-worktree) if needed, then [`draft` / `feature` / `confirm`](docs/commands.en.md#propose-and-confirm). |
+| Propose and confirm | Approve scope and acceptance criteria, then choose the setup and approve the preview. The agent checks the target worktree before implementing. | **Requirements** and **Workspace** guidance; [`workspace options` / `draft` / `confirm`](docs/commands.en.md#propose-and-confirm), plus [`feature`](docs/commands.en.md#project-knowledge-and-history) as needed. |
 | Implement and verify | See what changed, which checks actually ran, and what still lacks evidence. Confirm again if the scope changes materially. | **Development** and **Knowledge** guidance; [`task` / `checks` / `verify`](docs/commands.en.md#implement-and-verify) and [project records](docs/commands.en.md#project-knowledge-and-history). |
 | Review and finalize | If independent review is enabled, two reviewers check requirements and implementation. Unavailable reviewers leave the review pending. Once finalized, stop where requested. | **Review** guidance; [`review`](docs/commands.en.md#independent-development-review), then [`complete` / `status`](docs/commands.en.md#implement-and-verify). |
 | Deliver or check integration, if requested | Approve the files, push destination, and PR target separately if you later ask for delivery. Ask for Cross Check when you want to assess a merge into `main`. | **Delivery** / **Cross Check** guidance; [`limit` / `commit` / `push` / `pr`](docs/commands.en.md#git-delivery), [`cross-check` / `readiness`](docs/commands.en.md#check-before-merge). |

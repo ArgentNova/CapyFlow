@@ -1,4 +1,5 @@
 // Keep the diagnostic replay outside the first review packet.
+import { currentDraft } from './fixture-draft.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdirSync, writeFileSync, existsSync } from 'node:fs'
@@ -173,7 +174,8 @@ if (action === 'init') {
     '--design',
     'Use a half-open validity interval in access.mjs.',
   )
-  cf(
+  currentDraft(
+    cf,
     'draft',
     'access',
     '--title',

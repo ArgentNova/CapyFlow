@@ -1,4 +1,5 @@
 // Build an offline history for E2E-11 using the same isolated package as windows-acceptance.
+import { currentDraft } from './fixture-draft.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
@@ -24,7 +25,8 @@ const folder = 'docs/capyflow/features/' + feature
 const req = folder + '/requirements.md'
 const design = folder + '/design.md'
 function change(name, reason, mode, ...extra) {
-  const { id } = cf(
+  const { id } = currentDraft(
+    cf,
     'draft',
     name,
     '--title',
