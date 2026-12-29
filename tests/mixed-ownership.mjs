@@ -1,4 +1,5 @@
 // A managed change shares a file with a pre-existing staged edit.
+import { currentDraft } from './fixture-draft.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -66,7 +67,8 @@ for (const name of live ? [host] : hosts) {
       '--design',
       'Return the literal header id,name.',
     )
-    cf(
+    currentDraft(
+      cf,
       'draft',
       'header',
       '--feature',

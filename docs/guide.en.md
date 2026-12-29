@@ -13,7 +13,7 @@ npx.cmd --yes pnpm@10.30.3 install --frozen-lockfile
 npm.cmd run typecheck
 npm.cmd test
 npm.cmd pack
-npm.cmd install -g .\capyflow-1.0.0-alpha.1.tgz
+npm.cmd install -g .\capyflow-1.0.0-alpha.2.tgz
 capyflow --version
 ```
 
@@ -33,6 +33,8 @@ capyflow status --json
 Use `--no-hooks` to leave Git hooks disabled. Existing conflicting hooks are preserved. `agent`, `update` and `uninstall` preview changes; add `--apply` only after review. Uninstall preserves project records and local progress. Keep `.capyflow/local/` out of commits.
 
 ## Work on a change
+
+For a new change, the skill asks for a baseline branch, a development branch and workspace, review and a delivery stop. Check the final preview before answering. `capyflow workspace options --json` lists local branches and cached remote-tracking branches. New drafts require `--preview` followed by the same options with `--approve <token>` instead. The token binds the plan; the host handles user interaction. Existing changes keep their ID, tasks and checkpoint. After a CLI upgrade preview `capyflow update --json` separately in each worktree and apply only after review.
 
 Ask the host to use the CapyFlow skill (or `/capyflow` where supported). For example: “Add CSV export, preserve order and duplicates, run tests, and stop before committing.” The agent investigates scope, proposes requirements and design, implements and verifies the approved change, and maintains the records.
 

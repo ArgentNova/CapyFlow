@@ -29,7 +29,7 @@ cd CapyFlow
 npx.cmd --yes pnpm@10.30.3 install --frozen-lockfile
 npm.cmd run build
 npm.cmd pack
-npm.cmd install -g .\capyflow-1.0.0-alpha.1.tgz
+npm.cmd install -g .\capyflow-1.0.0-alpha.2.tgz
 ```
 
 In a trusted Git project, run `capyflow`, review the setup preview and select your host. Then ask your agent to use the CapyFlow skill:

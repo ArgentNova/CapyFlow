@@ -10,6 +10,7 @@ import { ensure, read } from './files.js'
 import { checked, decision, feature, show } from './knowledge.js'
 import * as flow from './workflow.js'
 import * as git from './delivery.js'
+import { start, workspaceOptions } from './workspace.js'
 
 const json = process.argv.includes('--json')
 const requested =
@@ -59,7 +60,7 @@ function emit(result: unknown) {
         ? data.replace(/[^\x00-\x7f]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'))
         : data,
     )
-  } else if (result && typeof result === 'object' && 'selected' in result) {
+  } else if (result && typeof result === 'object' && 'selected' in result && 'changes' in result) {
     const s = result as ReturnType<typeof flow.status>
     console.log(`CapyFlow  ${s.root}  [${s.branch ?? 'HEAD'}]`)
     if ('state' in s) {
@@ -306,16 +307,29 @@ cli
   .option('--at <revision>')
   .action((o) => emit({ valid: true, ids: checked(repo(), o.at).ids }))
 cli
+  .command('workspace')
+  .command('options')
+  .description('List local and remote-tracking branches and worktrees without fetching')
+  .action(() => emit(workspaceOptions(repo())))
+cli
   .command('draft <slug>')
+  .description('Preview the workspace and draft, then repeat with --approve instead of --preview')
   .requiredOption('--title <text>')
   .requiredOption('--feature <ids...>')
   .requiredOption('--reason <text>')
   .option('--task <tasks...>')
   .option('--related <ids...>')
   .option('--reverts <ids...>')
-  .option('--review <on|off>')
-  .option('--stop <step>')
-  .action((name, o) => emit(flow.draft(repo(), name, o.title, o)))
+  .requiredOption('--mode <mode>', 'current | branch | worktree | reuse | initial (empty repository)')
+  .option('--base <ref>', 'existing local or remote-tracking branch, required except for initial')
+  .requiredOption('--branch <name>', 'development branch')
+  .option('--worktree <directory>', 'new or existing worktree path')
+  .requiredOption('--review <on|off>')
+  .requiredOption('--stop <step>', 'development | commit | push | pr')
+  .option('--target <branch>', 'required PR target for --stop pr')
+  .option('--preview', 'inspect the plan without writing')
+  .option('--approve <token>', 'apply the reviewed preview')
+  .action((name, o) => emit(start(repo(), name, o)))
 cli
   .command('confirm')
   .option('--revision <reason>')
@@ -346,7 +360,7 @@ cli
       flow.edit(
         repo(),
         (s) => {
-          s.delivery.stop = flow.stop.parse(step)
+          s.delivery.stop = flow.setupRecord.shape.stop.parse(step)
         },
         true,
       ),
@@ -426,8 +440,9 @@ cli
 cli
   .command('pr <remote> <target>')
   .requiredOption('--body <description>')
+  .option('--retarget', 'explicitly override the original PR target for this preview and approval')
   .option('--approve <token>')
-  .action((remote, target, o) => emit(git.pr(repo(), remote, target, o.body, o.approve)))
+  .action((remote, target, o) => emit(git.pr(repo(), remote, target, o.body, o.approve, o.retarget)))
 cli
   .command('cross-check <target>')
   .option('--repo <owner/repo>')

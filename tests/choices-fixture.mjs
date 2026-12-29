@@ -1,4 +1,5 @@
 // Local only. Model sessions and simulated answers are separate, explicit steps.
+import { currentDraft } from './fixture-draft.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -35,7 +36,8 @@ for (const name of ['opencode', 'claude']) {
         '--design',
         'Compare absolute age in hours.',
       )
-      cf(
+      currentDraft(
+        cf,
         'draft',
         'retention',
         '--feature',

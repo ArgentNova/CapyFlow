@@ -1,4 +1,5 @@
 // Build a local, disposable pair of checkouts for the parallel Cross Check scenario.
+import { currentDraft } from './fixture-draft.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
@@ -45,7 +46,8 @@ cf(
   'The worker reads the shared retention policy.',
   '--existing',
 )
-cf(
+currentDraft(
+  cf,
   'draft',
   'expire',
   '--feature',

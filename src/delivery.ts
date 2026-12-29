@@ -7,7 +7,19 @@ import { Repo, run, split0 } from './git.js'
 import { settings } from './config.js'
 import { installed, setup } from './installer.js'
 import { catalog, checked } from './knowledge.js'
-import { edit, list, load, passed, report, selected, snapshot, workspace, type State } from './workflow.js'
+import {
+  available,
+  edit,
+  list,
+  load,
+  originalSetup,
+  passed,
+  report,
+  selected,
+  snapshot,
+  workspace,
+  type State,
+} from './workflow.js'
 
 function preview<T extends object>(value: T, approval?: string) {
   const token = digest(value).slice(0, 20)
@@ -15,7 +27,7 @@ function preview<T extends object>(value: T, approval?: string) {
     ensure(token === approval, 'Preview changed: review the new content and destination')
   return { ...value, token }
 }
-function branchName(r: Repo, name: string) {
+export function branchName(r: Repo, name: string) {
   ensure(!name.startsWith('-') && name !== 'HEAD', 'Invalid branch')
   r.git('check-ref-format', 'refs/heads/' + name)
   return name
@@ -31,7 +43,7 @@ export function branch(r: Repo, name: string, base: string, dir?: string, apply 
       existing && r.tryGit('merge-base', '--is-ancestor', revision, existing) !== undefined,
       'Existing branch does not contain the selected baseline',
     )
-    if (r.worktrees().includes(target)) {
+    if (r.worktrees().includes(target) && (dir || name === r.branch)) {
       const wt = new Repo(target)
       ensure(wt.branch === name, 'Existing workspace is on a different branch')
       if (apply && !installed(wt)) {
@@ -49,7 +61,10 @@ export function branch(r: Repo, name: string, base: string, dir?: string, apply 
       }
     }
   }
-  if (!dir) ensure(!r.changes().length && !selected(r), 'Use an isolated worktree for active or dirty work')
+  if (!dir) {
+    available(r)
+    ensure(!r.changes().length, 'Use an isolated worktree for active or dirty work')
+  }
   if (dir)
     ensure(
       !target.startsWith(r.root + path.sep) && target !== r.root,
@@ -61,7 +76,8 @@ export function branch(r: Repo, name: string, base: string, dir?: string, apply 
       else r.git('worktree', 'add', '-b', name, target, revision)
       const prev = installed(r)
       if (prev) setup(new Repo(target), 'init', { ...prev, apply: true })
-    } else r.git('switch', '-c', name, revision)
+    } else if (reuse) r.git('switch', '--no-overwrite-ignore', '--no-guess', '--', name)
+    else r.git('switch', '--no-overwrite-ignore', '-c', name, revision)
   }
   return { branch: name, revision, target, head: existing ?? revision, reused: reuse, applied: apply }
 }
@@ -340,9 +356,22 @@ export function push(r: Repo, remote: string, target: string, approve?: string) 
   )
   return { ...plan, pushed: true }
 }
-export function pr(r: Repo, remote: string, target: string, body: string, approve?: string) {
-  const s = delivery(r, 'pr'),
-    repo = githubName(remoteUrl(r, remote))
+export function pr(
+  r: Repo,
+  remote: string,
+  target: string,
+  body: string,
+  approve?: string,
+  retarget = false,
+) {
+  const s = delivery(r, 'pr')
+  const planned = originalSetup(r, s.id)?.targetBranch
+  const changed = !!planned && planned !== target
+  ensure(
+    !changed || retarget,
+    `Confirmed PR target: ${planned}; confirm the change before using --retarget`,
+  )
+  const repo = githubName(remoteUrl(r, remote))
   ensure(
     r.git('remote', 'get-url', remote).trim() === r.git('remote', 'get-url', '--push', remote).trim(),
     'Different fetch/push URLs require manual verification',
@@ -386,6 +415,7 @@ export function pr(r: Repo, remote: string, target: string, body: string, approv
       inherited,
       otherTargets,
       warnings: [
+        ...(changed ? [`PR target changed from ${planned} to ${target}`] : []),
         ...(inherited ? ['Target excludes baseline commits; check for unrelated work'] : []),
         ...(otherTargets.length
           ? ['Source has open PRs to other targets; confirm the intended destination']

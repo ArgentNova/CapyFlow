@@ -1,4 +1,5 @@
 // Hold the feature and maintenance commits fixed across two local Cross Checks.
+import { currentDraft } from './fixture-draft.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -143,7 +144,8 @@ if (action === 'init') {
     '--design',
     'Use shared policy.mjs in the cleanup worker; follow SUPPORT.md for the compatibility contract.',
   )
-  cf(
+  currentDraft(
+    cf,
     'draft',
     'cleanup',
     '--title',

@@ -72,9 +72,15 @@ export function configure(
   if (apply) atomic(file, stringify(parsed), before)
   return { scope, file, before: prev, after: parsed, applied: apply }
 }
-export function settings(repo: Repo) {
+export function settings(repo: Repo, commit?: string) {
+  const file = '.capyflow/config.yaml'
+  const text = commit
+    ? repo.git('ls-tree', '--name-only', commit, '--', file)
+      ? repo.git('show', `${commit}:${file}`)
+      : undefined
+    : optional(repo.file(file))
   const user = preferences(),
-    p = project.parse(yaml(optional(repo.file('.capyflow/config.yaml')) ?? 'version: 1'))
+    p = project.parse(yaml(text ?? 'version: 1'))
   return {
     language: user.language ?? 'en',
     preferred: user.agent?.preferred,

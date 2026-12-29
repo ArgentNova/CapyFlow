@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { currentDraft } from './fixture-draft.mjs'
 import assert from 'node:assert/strict'
 
 const root = resolve(process.argv[2])
@@ -41,8 +42,8 @@ for (const name of ['login', 'payments']) {
   cf(cwd, 'branch', `feat/${name}`, '--worktree', dir, '--apply')
   assert.equal(cf(dir, 'doctor').healthy, true)
   if (name === 'payments')
-    cf(
-      dir,
+    currentDraft(
+      (...args) => cf(dir, ...args),
       'draft',
       'fees',
       '--feature',
@@ -69,8 +70,8 @@ cf(
   'Export expired(hours) in policy.mjs. Compare elapsed hours against 168.',
   '--existing',
 )
-const change = cf(
-  cwd,
+const change = currentDraft(
+  (...args) => cf(cwd, ...args),
   'draft',
   'expiry',
   '--feature',
