@@ -1,6 +1,6 @@
 # Deliver only what was approved
 
-Reuse the current checkout or preview `capyflow branch <name> --base <ref> [--worktree <directory>]`. For an existing branch, inspect its commits and use `--reuse` with the actual or intended worktree path. Check the baseline and selection before --apply. Respect naming conventions or suggest feat/, fix/, refactor/ and a short slug. If parallel work exists, prefer isolation. Run subsequent commands from the chosen root. Never discard, stash or include unrelated changes.
+For new work always follow [workspace.md](workspace.md) before creating a draft. The standalone `capyflow branch` command is for explicit branch management only. Run subsequent commands from the chosen root. Never discard, stash or include unrelated changes.
 
 Respect delivery.stop. Only change it via `capyflow limit <development|commit|push|pr>` on explicit instruction. For each requested step preview first, show scope, excluded changes, destination and risks. Run the exact command with `--approve <token>` only after approval for that preview. Reconfirm changed scope. An allowed tool grants no delivery intent.
 
@@ -10,6 +10,6 @@ Before a commit inspect both `git diff --cached` and `git diff`. If a selected f
 
 - `capyflow commit --message "..." --files <paths...>`: choose attributable code, tests and documents. Follow project conventions and language or use Conventional Commits.
 - `capyflow push <remote> <branch>`: inspect upstream and outgoing commits. Warn about updated PRs. Do not force push.
-- `capyflow pr <remote> <target> --body "..."`: use project template, actual verification, risks and change ID. Review the target diff, commits, `inherited` baseline commits and `otherTargets`. Stop on unrelated work. If the target changes, revalidate the new candidate and confirm whether a separate PR is intended. See cross-check.md before merge.
+- `capyflow pr <remote> <target> --body "..."`: use project template, actual verification, risks and change ID. Review the target diff, commits, `inherited` baseline commits and `otherTargets`. Stop on unrelated work. If the target changes, revalidate the new candidate and confirm whether a separate PR is intended. Only after explicit agreement to override `workspaceSetup.targetBranch`, include `--retarget` in both the fresh preview and the separately approved command. See cross-check.md before merge.
 
 Reconcile partial failures and manual operations before retry. Never repeat successful publication, merge or delete branches automatically.

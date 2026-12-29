@@ -1,4 +1,5 @@
 // The task is eligible for completion before the first ordinary reply.
+import { currentDraft } from './fixture-draft.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
@@ -90,7 +91,8 @@ for (const name of action === 'run' || (action === 'audit' && arg) ? [arg] : hos
       '--design',
       'Use the order count to choose the empty or populated label.',
     )
-    cf(
+    currentDraft(
+      cf,
       'draft',
       'empty',
       '--feature',
@@ -237,6 +239,8 @@ for (const name of action === 'run' || (action === 'audit' && arg) ? [arg] : hos
     'init',
     'doctor',
     'feature',
+    'workspace',
+    'draft',
     'draft',
     'confirm',
     'task',

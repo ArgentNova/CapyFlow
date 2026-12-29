@@ -125,7 +125,7 @@ function select(r: Repo, id: string) {
   const p = selection(r)
   atomic(p, JSON.stringify({ change: id }) + '\n', optional(p))
 }
-function available(r: Repo, id?: string) {
+export function available(r: Repo, id?: string) {
   const current = selected(r)
   if (current && current !== id) {
     const { state: s } = load(r)
@@ -134,6 +134,26 @@ function available(r: Repo, id?: string) {
       'Pause current work or use a worktree',
     )
   }
+}
+// Keep the v1 progress file readable by older CLIs sharing this Git directory.
+// The original setup is historical: later commits and `limit` do not rewrite it.
+export const setupRecord = z.strictObject({
+  mode: z.enum(['initial', 'current', 'branch', 'worktree', 'reuse']),
+  baseBranch: line.nullable(),
+  baseCommit: line.nullable(),
+  branch: line,
+  root: line,
+  head: line.nullable(),
+  review: z.enum(['on', 'off']),
+  stop: stop.exclude(['unset']),
+  targetBranch: line.optional(),
+})
+function setupFile(r: Repo, id: string) {
+  return r.shared(`workspaces/${changeId.parse(id)}.json`)
+}
+export function originalSetup(r: Repo, id: string) {
+  const text = optional(setupFile(r, id))
+  return text === undefined ? null : setupRecord.parse(JSON.parse(text))
 }
 export function draft(
   r: Repo,
@@ -148,6 +168,7 @@ export function draft(
     stop?: string
     task?: string[]
   },
+  plan?: z.infer<typeof setupRecord>,
 ) {
   return locked(r.local('workspace'), () => {
     available(r)
@@ -156,6 +177,22 @@ export function draft(
       id = newId('CF', [...known.ids, ...ids(r)])
     const review = z.enum(['on', 'off']).optional().parse(options.review)
     ensure(review || cfg.review.enabled !== undefined || cfg.review.required, 'Choose --review on|off')
+    if (plan) {
+      const now = new Repo(r.root)
+      ensure(
+        now.root === plan.root && now.branch === plan.branch && now.head === plan.head,
+        'Workspace changed; preview again',
+      )
+      ensure(!cfg.git.protectedBranches.includes(plan.branch), 'Protected development branch')
+      ensure(
+        plan.review === review &&
+          plan.stop === options.stop &&
+          (review === 'on' || !(cfg.review.required || cfg.git.requireReview.includes(plan.branch))),
+        'Review or delivery settings changed; preview again',
+      )
+      if (plan.baseBranch)
+        ensure(now.rev(plan.baseBranch) === plan.baseCommit, 'Baseline changed; preview again')
+    }
     const s = schema.parse({
       version: 1,
       id,
@@ -177,6 +214,7 @@ export function draft(
       },
       delivery: { stop: options.stop ?? 'unset' },
     })
+    if (plan) atomic(setupFile(r, id), JSON.stringify(plan, null, 2) + '\n', undefined)
     save(
       r,
       s,
@@ -577,6 +615,7 @@ export function status(r: Repo) {
   return {
     ...info,
     selected: id,
+    workspaceSetup: originalSetup(r, id),
     warning,
     overlaps,
     state: s,

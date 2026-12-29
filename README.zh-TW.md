@@ -27,7 +27,7 @@ cd CapyFlow
 npx.cmd --yes pnpm@10.30.3 install --frozen-lockfile
 npm.cmd run build
 npm.cmd pack
-npm.cmd install -g .\capyflow-1.0.0-alpha.1.tgz
+npm.cmd install -g .\capyflow-1.0.0-alpha.2.tgz
 ```
 
 在可信的 Git 專案執行 `capyflow`，檢查安裝預覽、選擇宿主，再請 Agent 使用 CapyFlow。執行權限由宿主管理；本機檢查無法證明 GitHub PR 或 CI 狀態。

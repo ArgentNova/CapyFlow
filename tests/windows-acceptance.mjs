@@ -1,4 +1,5 @@
 // Coordinator for the packaged CLI. Host calls are separate and require explicit approval.
+import { currentDraft } from './fixture-draft.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -91,7 +92,7 @@ if (action === 'init') {
     readdirSync(root).filter((file) => file !== 'candidate.tgz'),
     ['tools'],
   )
-  assert.equal(json('tools/node_modules/capyflow/package.json').version, '1.0.0-alpha.1')
+  assert.equal(json('tools/node_modules/capyflow/package.json').version, '1.0.0-alpha.2')
   mkdirSync(repo)
   const g = (...args) => git('reports', ...args)
   g('init', '-b', 'main')
@@ -119,8 +120,8 @@ if (action === 'init') {
   report(...args, '--apply')
   assert.deepEqual(report(...args).changes, [])
   report('branch', 'feat/stock', '--base', 'main', '--worktree', path('stock'), '--apply')
-  cf(
-    'stock',
+  currentDraft(
+    (...args) => cf('stock', ...args),
     'draft',
     'inventory',
     '--title',
@@ -145,7 +146,8 @@ if (action === 'init') {
     'Keep csv(rows) in export.mjs. Expose formats() in formats.mjs. Workbook encoding is external.',
     '--existing',
   )
-  report(
+  currentDraft(
+    report,
     'draft',
     'formats',
     '--title',

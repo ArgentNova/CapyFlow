@@ -22,9 +22,16 @@ function setup() {
       '--design',
       'Return seven days from retention()',
     )
-    const { id } = cf(
+    const branch = r.git('branch', '--show-current').trim()
+    const args = [
       'draft',
       'retention',
+      '--mode',
+      'current',
+      '--branch',
+      branch,
+      '--base',
+      branch,
       '--feature',
       'exports',
       '--title',
@@ -37,7 +44,8 @@ function setup() {
       review,
       '--stop',
       'development',
-    )
+    ]
+    const { id } = cf(...args, '--approve', cf(...args, '--preview').token)
     cf('confirm')
     return id
   }

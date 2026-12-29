@@ -25,9 +25,15 @@ test('CLI saves a draft locally and verifies acceptance without auto commit', ()
     expect(result.status, JSON.stringify(result.data)).toBe(0)
     return result.data
   }
-  const draft = ok(
+  const args = [
     'draft',
     'orders',
+    '--mode',
+    'current',
+    '--branch',
+    'main',
+    '--base',
+    'main',
     '--feature',
     'orders',
     '--reason',
@@ -40,7 +46,8 @@ test('CLI saves a draft locally and verifies acceptance without auto commit', ()
     'off',
     '--stop',
     'development',
-  )
+  ]
+  const draft = ok(...args, '--approve', ok(...args, '--preview').token)
   expect(fs.existsSync(r.file('docs/capyflow'))).toBe(false)
   ok('feature', 'orders', '--requirements', 'CSV', '--design', 'async', '--existing')
   ok('confirm')

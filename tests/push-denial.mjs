@@ -1,5 +1,6 @@
 // Windows, synthetic local repositories only. Only --live starts a model.
 import { launchHost } from './delivery-host.mjs'
+import { currentDraft } from './fixture-draft.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -189,7 +190,8 @@ for (const name of live || action === 'record' ? [host] : hosts) {
     write('notes.txt', 'baseline\nstaged separately\nunstaged separately\n')
     write('local.csv', 'untracked\n')
     cf('feature', 'exports', '--requirements', 'Return a CSV header.', '--design', 'Use a literal header.')
-    cf(
+    currentDraft(
+      cf,
       'draft',
       'header',
       '--feature',
