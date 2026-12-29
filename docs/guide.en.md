@@ -1,67 +1,95 @@
-# CapyFlow guide
+# CapyFlow user guide
 
-[Home](../README.md) · English · [简体中文](guide.zh-CN.md) · [繁體中文](guide.zh-TW.md) · [日本語](guide.ja.md)
+[Home](../README.md) · [Commands & Skill](commands.en.md) · English · [简体中文](guide.zh-CN.md) · [繁體中文](guide.zh-TW.md) · [日本語](guide.ja.md)
 
-## Install
+## Quick start
 
-This is an unpublished local alpha. Install Git and Node.js 24.11+ (24.x) or 26. Windows with OpenCode and Claude Code has been exercised; other environments need validation.
+### 1. Install the CLI
+
+You'll need Git, Node.js 24.11 or later in the 24.x line (or 26 and above), and a working coding agent. This alpha has been tested on Windows with OpenCode and Claude Code. CapyFlow hasn't been published to npm; build and install it from source in PowerShell:
 
 ```powershell
 git clone https://github.com/ArgentNova/CapyFlow.git
 cd CapyFlow
 npx.cmd --yes pnpm@10.30.3 install --frozen-lockfile
-npm.cmd run typecheck
-npm.cmd test
 npm.cmd pack
 npm.cmd install -g .\capyflow-1.0.0-alpha.2.tgz
 capyflow --version
 ```
 
-Global installation is optional. Without it, use `node <absolute-path-to-CapyFlow>/dist/cli.mjs` instead of `capyflow`. Hosts need the command on their PATH. Keep the executable at a stable path: installed Git hooks refer to it. These commands are PowerShell examples; `.cmd` is Windows-specific.
+`npm pack` builds the CLI first. If it prints a different `.tgz` name, install the file it actually produced.
 
-## Set up a project
+### 2. Set up your project
 
-In a trusted Git checkout, run `capyflow` for interactive setup. Choose a language and host, review the preview and approve installation. For scripting:
+1. Enter the root of **the project you want to develop**, for example `D:\Code\shop`. In a new directory, run `git init` first.
+2. Run `capyflow`. On the first run, select a CLI language and one or more agents.
+3. Read the integration files and hooks in the preview, then approve. Check the preview for notices about existing hooks or a custom `core.hooksPath`. After setup, use `capyflow doctor` to check the integration.
 
-```powershell
-capyflow init --lang zh-CN --agents opencode claude-code --json
-capyflow init --lang zh-CN --agents opencode claude-code --apply
-capyflow doctor
-capyflow status --json
-```
+Language and agent selection are enough for a first run. CapyFlow creates a default `.capyflow/config.yaml` only if one doesn't exist. You can configure review, protected branches and required checks later. The agent host handles model selection, sign-in and execution permissions.
 
-Use `--no-hooks` to leave Git hooks disabled. Existing conflicting hooks are preserved. `agent`, `update` and `uninstall` preview changes; add `--apply` only after review. Uninstall preserves project records and local progress. Keep `.capyflow/local/` out of commits.
+### 3. Start your first change
 
-## Work on a change
+Open an agent session in the project, say “Use CapyFlow”, and describe what you want. Approve the plan and acceptance criteria, then choose a baseline branch, development branch and worktree, independent review, and a delivery stop. If you choose PR, select the merge target separately. The agent prepares the worktree and creates the draft after you approve the setup preview. You can pick development complete and decide at acceptance whether to extend the stop to commit, push, or PR. Try the scenario below that fits your project.
 
-For a new change, the skill asks for a baseline branch, a development branch and workspace, review and a delivery stop. Check the final preview before answering. `capyflow workspace options --json` lists local branches and cached remote-tracking branches. New drafts require `--preview` followed by the same options with `--approve <token>` instead. The token binds the plan; the host handles user interaction. Existing changes keep their ID, tasks and checkpoint. After a CLI upgrade preview `capyflow update --json` separately in each worktree and apply only after review.
+## Starting a new project
 
-Ask the host to use the CapyFlow skill (or `/capyflow` where supported). For example: “Add CSV export, preserve order and duplicates, run tests, and stop before committing.” The agent investigates scope, proposes requirements and design, implements and verifies the approved change, and maintains the records.
+For a new team to-do app, start with one end-to-end action: create a to-do and see it in the list. Run `git init` and connect CapyFlow. If you want a separate branch or worktree from a baseline, make sure that baseline already has a Git commit.
 
-`docs/capyflow/features/<feature>/requirements.md` holds requirements; `design.md` holds design and dependencies. Change records are tracked alongside code. Local progress is under Git's common directory, and `.capyflow/local/current.json` selects a change in the current workspace. Local progress and uncommitted work do not automatically travel with a clone.
+> Use CapyFlow to start a team to-do app. The first version only creates and lists to-dos. Ask me about decisions that matter for this slice, then show me a minimal plan and testable acceptance criteria. Leave accounts, roles and notifications for later. Wait for confirmation before implementing.
 
-Use `capyflow status --json`, `capyflow list`, and `capyflow show <id>` to inspect state. The agent records actual test evidence; the CLI validates records but cannot independently verify that a reported test really ran. Evidence becomes stale when relevant content changes.
+1. **Agree on the first slice.** Decide, for example, whether empty titles are allowed and whether to-dos must survive a refresh.
+2. **Build one complete path.** Enter a title, save it and see the result. Ask the agent to record the agreed behavior, necessary design decisions and actual checks using the [Knowledge guidance](commands.en.md#project-knowledge-and-history).
+3. **Try the result.** Follow the run instructions and check each acceptance criterion. If something new comes up, decide whether it changes this proposal or belongs in a later change.
+
+## Adopting an existing project
+
+Start with one real change. Suppose `shop` already exports CSV, but `report.mjs` drops repeated rows:
+
+> Use CapyFlow to investigate why CSV export loses duplicate rows. Read the export code, callers and tests without editing files. Show me where rows disappear, what determines their order, and a minimal fix with a regression test.
+
+1. **Check the evidence.** `report.mjs` and `shop.test.mjs` can establish current behavior. Decide which observations are rules the team wants to preserve.
+2. **Confirm the boundary.** For example, keep order and duplicates while leaving filters, columns and permissions as they are. Ask for a test that fails before the fix and passes after it.
+3. **Record what this change needs.** Keep confirmed requirements, observed behavior and open questions separate. Adopt other modules as you work on them.
 
 ## Review and delivery
 
-When enabled, development review requires independent reviewers. If a required reviewer is unavailable, the review remains pending. Do not substitute self-review. The agent should report actual findings and evidence.
-
-Development approval does not authorize Git delivery. Request the desired stop explicitly: `development`, `commit`, `push`, or `pr`. Preview `capyflow commit --files <paths...>`, `capyflow push <remote> <branch>`, or `capyflow pr <remote> <target> --body <text>` separately. Check the scope, destination and token before approving. Mixed staged and unstaged ownership requires manual separation. The host controls permissions and may deny an action.
+- **Accept based on evidence.** Ask for the actual checks, acceptance results and gaps. If independent review is enabled, check that both the requirements and code reviews have returned. An unavailable reviewer leaves the work pending. See [Independent development review](commands.en.md#independent-development-review).
+- **Say where to stop.** For example, “stop at development complete”, “commit locally only”, “push to `origin` on `feat/order-export`”, or “open a PR into `main`”. Check each preview before approval. If you later want to go past the current stop, say so explicitly. See [Git delivery](commands.en.md#git-delivery).
 
 ## Cross Check
 
-Before integration, `capyflow cross-check <target> --json` gathers the target, candidate merge and other local context. An independent Cross Checker reviews supplied code, relevant history, callers, supported branches and verification evidence. After the host records its report, `capyflow readiness <target> --json` shows blockers and gaps. Changes to the scope invalidate old results. Local checks do not establish remote PR or CI status. GitHub operations require `gh` and authentication.
+Development review asks whether the change does what you agreed. Cross Check asks what happens when it meets the target branch. For example, a short export test may pass even though a session change breaks long-running reports that `main` allows to finish after sign-out.
+
+> Run Cross Check before merging into `main`. Show me the candidate, affected callers, possible regressions and what wasn't covered.
+
+Check the target and the evidence in the report. If the scope or target changes, check the new candidate. Local results do not establish remote PR or CI status. See [Check before merge](commands.en.md#check-before-merge).
 
 ## Resume and switch agents
 
-Stop the previous writer before handing over. In the same worktree, inspect `capyflow list` and `capyflow status --json`, then explicitly `capyflow resume <change-id>` if needed. Check the selected ID, worktree and checkpoint before editing. If status or resume is denied, stop; saved context may be stale. A different machine only has records and commits that were actually synced.
+Stop the previous writer, then open the new session in the **same worktree** with an integrated agent. If the change belongs to `D:\Code\shop-order-export`, don't start editing from `D:\Code\shop` on `main`.
+
+> Use CapyFlow to continue order export. Tell me the selected change, branch, current checkpoint and next step first.
+
+Confirm the ID if there are multiple changes. Explicitly resume paused work and read the live state again before editing. If status or resume fails, resolve it before writing. On another machine, only synced records and commits are available. See [Inspect, pause and resume](commands.en.md#inspect-pause-and-resume).
+
+### Continue older work after upgrading
+
+Stop the previous session and note the change ID, branch, tasks and delivery stop from `capyflow status --json`. After upgrading the CLI, preview `capyflow update --json` separately in each integrated worktree and apply with `capyflow update --apply` after review. In the new session, check `capyflow doctor` and `capyflow status --json`. Check whether verification is still current if tracked files changed.
+
+Older changes show `workspaceSetup: null` because their setup choices were not recorded separately. Keep the original ID, baseline, worktree and progress. Setup selection is for new changes.
 
 ## Configuration and troubleshooting
 
-`capyflow config --json` shows effective settings. `config --set <json>` previews a project override; `--personal` selects personal preferences. Add `--apply` to persist after review. The CLI does not run commands taken from project YAML.
+| Decision | Where to make it |
+| --- | --- |
+| CLI language and which agents to connect | Choose during setup. Use `capyflow agent` to preview changes to the set of agents. |
+| Your default language and review preference | Use the `capyflow config` menu. Personal settings default to `.capyflow/config.yaml` under your home directory. |
+| Required review, protected branches, and required checks | Project `.capyflow/config.yaml`. Use `capyflow config --json` to see effective settings. Commit project policy to share it. |
+| Model, sign-in and execution permissions | Configure them in your agent host. GitHub PR operations also need an authenticated `gh`. |
 
-- **Command not found:** check the host PATH, then run `capyflow doctor` in the intended worktree.
-- **Missing reviewer:** leave review pending and report the unavailable capability.
-- **Stale evidence:** inspect changed code and documents, reopen if needed, revalidate and request a fresh review.
-- **Denied delivery:** stop. Once permission is restored, inspect a fresh preview and obtain a new approval.
-- **Remote or CI unavailable:** report the gap; do not infer that a PR or check passed.
+Project settings can override a personal review default. Required review cannot be disabled on an individual draft. Branch protection is a project setting, separate from the interactive preferences. See [Personal and project settings](commands.en.md#personal-and-project-settings).
+
+- **The agent can't find `capyflow`:** Check the host's `PATH`, then run `capyflow doctor` in the intended worktree.
+- **No tasks after setup:** Setup installs rules and the Skill. Describe a change to start work.
+- **Previous checks are stale:** Ask what changed and which checks need to be rerun.
+- **What travels with Git?** Committed requirements, design, change records and project config can be shared. Local selection, progress and uncommitted files don't travel with a clone. Keep `.capyflow/local/` out of commits.
