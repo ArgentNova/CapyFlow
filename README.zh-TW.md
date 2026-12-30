@@ -3,7 +3,7 @@
   <h1>CapyFlow</h1>
   <p><strong>讓 AI 開發像水豚一樣從容。</strong></p>
   <p>從需求到交付，把注意力留給真正重要的事情。</p>
-  <p><img src="https://img.shields.io/badge/status-local%20alpha-d7a76b" alt="本機 Alpha"> <img src="https://img.shields.io/badge/Node.js-24.11%2B%20%7C%2026-183e38" alt="Node.js 版本"></p>
+  <p><a href="https://github.com/ArgentNova/CapyFlow/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush"><img src="https://github.com/ArgentNova/CapyFlow/actions/workflows/ci.yml/badge.svg?branch=main&amp;event=push" alt="main 分支 CI 狀態"></a> <img src="https://img.shields.io/badge/status-local%20alpha-d7a76b" alt="本機 Alpha"> <img src="https://img.shields.io/badge/Node.js-24.11%2B%20%7C%2026-183e38" alt="Node.js 版本"></p>
   <p><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · 繁體中文 · <a href="README.ja.md">日本語</a></p>
 </div>
 
@@ -19,16 +19,40 @@ CapyFlow 是面向 Coding Agent 的 AI 開發工作流程。你專注需求、�
 - **不中斷接續**：在同一工作區依據專案紀錄和本機進度恢復工作，不依賴聊天紀錄。
 - **交付由你控制**：提交、推送或建立 PR 之前分別檢查預覽並授權。
 
-目前為**尚未發布的本機 Alpha**。已在 Windows 的 OpenCode 和 Claude Code 實測；其他平台與宿主仍需驗證。需要 Git 和 Node.js 24.11+（24.x）或 26。
+## 安裝 CLI
+
+請準備 Git、Node.js 24.11 或更新的 24.x（也支援 26 以上版本），以及可用的 Coding Agent。
+
+- **CLI 跨平台驗證：** GitHub Actions 在 Windows、Linux（Ubuntu）和 macOS（Intel）上分別使用 Node.js 24 和 26，自動測試 CLI 功能、安裝與升級。目前尚未涵蓋 Apple Silicon 原生環境。
+- **Agent 整合實測：** 已在 Windows 上驗證 OpenCode 和 Claude Code。其他平台的 Agent 整合與 Codex 尚未實測。
+
+**專案已經接入？** 先升級全域 CLI，再到各專案的每個工作區執行 `capyflow update --json` 預覽變更。請參閱[在現有專案中升級 CapyFlow](docs/guide.zh-TW.md#在現有專案中升級-capyflow)。
+
+目前的 Alpha 版尚未發布到 npm。請依作業系統選用下列其中一組指令，從原始碼打包安裝。
+
+**Windows（PowerShell）**
 
 ```powershell
 git clone https://github.com/ArgentNova/CapyFlow.git
 cd CapyFlow
 npx.cmd --yes pnpm@10.30.3 install --frozen-lockfile
-npm.cmd run build
 npm.cmd pack
-npm.cmd install -g .\capyflow-1.0.0-alpha.2.tgz
+npm.cmd install -g .\capyflow-1.0.0-alpha.3.tgz
+capyflow.cmd --version
 ```
+
+**macOS / Linux（Bash 或 Zsh）**
+
+```sh
+git clone https://github.com/ArgentNova/CapyFlow.git
+cd CapyFlow
+npx --yes pnpm@10.30.3 install --frozen-lockfile
+npm pack
+npm install -g ./capyflow-1.0.0-alpha.3.tgz
+capyflow --version
+```
+
+`npm pack` 會先建置 CLI。若產生的 `.tgz` 檔名不同，安裝時請使用實際檔名。
 
 在可信的 Git 專案執行 `capyflow`，檢查安裝預覽、選擇宿主，再請 Agent 使用 CapyFlow。執行權限由宿主管理；本機檢查無法證明 GitHub PR 或 CI 狀態。
 

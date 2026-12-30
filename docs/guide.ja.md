@@ -4,6 +4,8 @@
 
 ## インストール
 
+導入済みの場合は、[既存のプロジェクトで CapyFlow を更新する](#既存のプロジェクトで-capyflow-を更新する)を参照してください。
+
 未公開のローカル Alpha です。Git と Node.js 24.11+（24.x）または 26 が必要です。Windows の OpenCode と Claude Code で検証していますが、他の環境は追加検証が必要です。
 
 ```powershell
@@ -13,7 +15,7 @@ npx.cmd --yes pnpm@10.30.3 install --frozen-lockfile
 npm.cmd run typecheck
 npm.cmd test
 npm.cmd pack
-npm.cmd install -g .\capyflow-1.0.0-alpha.2.tgz
+npm.cmd install -g .\capyflow-1.0.0-alpha.3.tgz
 capyflow --version
 ```
 
@@ -47,6 +49,54 @@ capyflow status --json
 ## 作業の再開
 
 エージェントを切り替える前に前の書き込みを停止します。同じワークツリーで `capyflow list` と `capyflow status --json` を確認し、必要に応じて `capyflow resume <change-id>` を実行します。編集前に ID、ワークツリー、チェックポイントを確認してください。状態確認や再開が拒否された場合は停止します。別のマシンでは同期された記録のみ復元できます。
+
+## 既存のプロジェクトで CapyFlow を更新する
+
+**グローバル CLI は一度だけ更新し、導入済みのワークツリーは個別に更新します。** `capyflow update` は、インストール済みの CLI に付属するテンプレートで現在のワークツリーの連携ファイルを更新します。新しい CLI のダウンロードは行いません。目的のバージョンがインストール済みなら手順 2 から始めてください。再初期化は不要です。
+
+先にエージェントの既存セッションからの書き込みを止めます。作業中の場合は元のワークツリーで `capyflow status --json` を実行し、変更 ID、ブランチ、タスク、デリバリーの停止点を控えます。以下の PowerShell の例では、パスとパッケージ名を実際のものに置き換えてください。
+
+### 1. グローバル CLI を更新する
+
+- **信頼できる新版の `.tgz` がある場合**は、下の `npm.cmd install -g` に進みます。
+- **ソースからビルドする場合**は、CapyFlow のソースディレクトリで、目的の上流ブランチを追跡しているか確認します。特定のバージョンをすでにチェックアウトしている場合は `git pull --ff-only` を省略します。コマンドが失敗した場合は、原因を解消してから次に進んでください。
+
+```powershell
+cd D:\Code\CapyFlow
+git pull --ff-only
+npx.cmd --yes pnpm@10.30.3 install --frozen-lockfile
+npm.cmd pack
+```
+
+パッケージの実際のパスを指定してインストールし、バージョンを確認します。
+
+```powershell
+npm.cmd install -g D:\Code\CapyFlow\capyflow-1.0.0-alpha.3.tgz
+capyflow --version
+```
+
+### 2. 自分のプロジェクトを更新する
+
+**自分のプロジェクトのルート**に移動し、変更をプレビューします。`shop` の場合は次のとおりです。
+
+```powershell
+cd D:\Code\shop
+capyflow update --json
+```
+
+`changes` と `warnings` を確認します。手動で編集したファイルや既存の Hook が保持されるという警告が出た場合は、差分を確認して必要なカスタマイズを残します。プレビューに問題がなければ、次を実行します。`changes` が空の場合は `--apply` を省略します。
+
+```powershell
+capyflow update --apply
+capyflow doctor --json
+capyflow status --json
+```
+
+`doctor` の `version`（CLI）と `installed`（現在のワークツリー）がどちらも目的のバージョンで、`healthy` が `true` なら更新は完了です。問題がある場合は `problems` を確認します。`D:\Code\shop-order-export` など、ほかのワークツリーでも CapyFlow を使っている場合は、それぞれのディレクトリで手順 2 を繰り返します。
+
+### 更新後に作業を再開する
+
+元のワークツリーとブランチでエージェントの新しいセッションを開き、変更 ID、タスク、停止点を照合します。`selected` が `null` の場合はブランチを確認し、`capyflow list` で元の変更を探します。再開する ID を確認してから `capyflow resume <id>` を実行し、状態を再確認します。Git の追跡対象ファイルが変わった場合は `verificationStatus` を確認してください。`unchecked` は検証結果を確認できなかったことを示し、`stale` は再検証が必要なことを示します。
 
 ## トラブルシューティング
 

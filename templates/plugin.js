@@ -21,7 +21,7 @@ export default {
       if (!/^CF-\d{8}-[A-Z0-9]{6}$/.test(id)) return
       event.system.push({
         type: 'text',
-        text: `CapyFlow selection: ${id}. Before resuming work, read capyflow status --json for tasks, evidence and delivery limits. Preserve this reference when compacting.`,
+        text: `Last saved CapyFlow reference: ${id}. It may belong to another branch. Read capyflow status --json; only its selected field identifies the current change. Never resume from this reference alone.`,
       })
     }
     await ctx.session.hook('context', async (event) => {

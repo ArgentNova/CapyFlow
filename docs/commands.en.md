@@ -88,6 +88,14 @@ The [Skill entry point](../templates/skill/SKILL.md) tells the agent to read the
 
 `[id]` is a local change ID and defaults to the current selection. If nothing is selected, interactive `resume` can offer changes in the current checkout. Lifecycle operations reject a mismatched worktree or baseline.
 
+After completing work on `fix/menu` and switching to `main`, `status --json` returns `selected: null`, lists the saved change under `previous`, and limits `candidates` to this directory and branch. Status leaves the selection intact. Switching back restores it unless you selected something else. For active work, return to its branch to pause it first or use a separate worktree.
+
+Read `verificationStatus` (`current`, `stale`, `missing` or `unchecked`). A baseline mismatch still blocks writes. `evidenceCurrent: false` alone cannot distinguish a skipped check from stale evidence. See `previous.verificationStatus` for another checkout's record.
+
+For legacy approvals that mixed LF and CRLF, per-file line ending combinations are checked for groups of up to 8 files and 131072 UTF-16 code units. An unmatched approval with an unchanged snapshot returns `unchecked`. Inspect the original documents and line ending settings.
+
+`delivery.stop` is the requested limit. `observed.includedCommit` identifies a recorded push or commit found in local history. See `previous.observed` for a previous selection. Status works offline and reports `mergeStatus: unknown`. Git versions without `--no-lazy-fetch` skip the delivery commit check. Neither ancestry nor a PR URL proves a PR was merged; squash and rebase can also change commit IDs.
+
 ### Propose and confirm
 
 **`capyflow workspace options`** lists the current state, worktrees, local branches and cached remote-tracking branches. It is read-only and does not fetch. No command-specific options.

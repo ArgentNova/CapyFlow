@@ -73,7 +73,7 @@ export type State = z.infer<typeof schema>
 type Task = { done: boolean; title: string }
 const selection = (r: Repo) => r.local('current.json')
 const file = (r: Repo, id: string) => r.shared(`active/${changeId.parse(id)}.md`)
-export function selected(r: Repo) {
+function savedId(r: Repo) {
   const text = optional(selection(r))
   return text === undefined ? undefined : changeId.parse(JSON.parse(text).change)
 }
@@ -86,9 +86,7 @@ function ids(r: Repo) {
         .map((f) => changeId.parse(f.slice(0, -3)))
     : []
 }
-export function load(r: Repo, query?: string) {
-  const id = query ? resolveId(query, ids(r)) : selected(r)
-  ensure(id, 'No selection. Use list, then resume <id>.')
+function readChange(r: Repo, id: string) {
   const raw = read(file(r, id)),
     { data, body } = front(raw),
     state = schema.parse(data)
@@ -102,9 +100,27 @@ export function load(r: Repo, query?: string) {
   }
   return { raw, state, tasks }
 }
+function matchesCheckout(r: Repo, s: Pick<State, 'root' | 'branch'>) {
+  return r.root === s.root && r.branch === s.branch
+}
+function currentChange(r: Repo) {
+  const id = savedId(r)
+  if (!id || !fs.existsSync(file(r, id))) return
+  const change = readChange(r, id)
+  return matchesCheckout(r, change.state) ? change : undefined
+}
+export function selected(r: Repo) {
+  return currentChange(r)?.state.id
+}
+export function load(r: Repo, query?: string) {
+  if (query) return readChange(r, resolveId(query, ids(r)))
+  const change = currentChange(r)
+  ensure(change, 'No selection in this checkout. Use list, then resume <id>.')
+  return change
+}
 export function list(r: Repo) {
   return ids(r).map((id) => {
-    const { state: s, tasks } = load(r, id)
+    const { state: s, tasks } = readChange(r, id)
     return {
       id,
       title: s.title,
@@ -117,23 +133,53 @@ export function list(r: Repo) {
     }
   })
 }
+export function candidates(r: Repo, all = list(r)) {
+  return all.filter((c) => matchesCheckout(r, c) && c.status !== 'cancelled')
+}
 function save(r: Repo, s: State, tasks: Task[], raw?: string) {
   const rows = tasks.map((t) => `- [${t.done ? 'x' : ' '}] ${line.parse(t.title)}`)
-  atomic(file(r, s.id), markdown(schema.parse(s), '\n## Tasks\n\n' + rows.join('\n') + '\n'), raw)
+  const text = markdown(schema.parse(s), '\n## Tasks\n\n' + rows.join('\n') + '\n')
+  checkWrite(r, s)
+  atomic(file(r, s.id), text, raw)
+  return text
 }
-function select(r: Repo, id: string) {
+function removeCreated(p: string, expected: string) {
+  locked(p, () => {
+    ensure(optional(p) === expected, `Concurrent update: ${p}`)
+    fs.unlinkSync(p)
+  })
+}
+// Called under the workspace lock. Undo only our own writes in the shared Git
+// directory if checkout or selection changed before current.json was replaced.
+function saveAndSelect(r: Repo, s: State, tasks: Task[], raw?: string, plan?: z.infer<typeof setupRecord>) {
   const p = selection(r)
-  atomic(p, JSON.stringify({ change: id }) + '\n', optional(p))
+  const previous = optional(p)
+  const setup = plan && JSON.stringify(plan, null, 2) + '\n'
+  if (setup) {
+    checkWrite(r, s)
+    atomic(setupFile(r, s.id), setup, undefined)
+  }
+  let written: string | undefined
+  try {
+    written = save(r, s, tasks, raw)
+    checkWrite(r, s)
+    atomic(selection(r), JSON.stringify({ change: s.id }) + '\n', previous)
+  } catch (error) {
+    if (written !== undefined) {
+      if (raw === undefined) removeCreated(file(r, s.id), written)
+      else atomic(file(r, s.id), raw, written)
+    }
+    if (setup) removeCreated(setupFile(r, s.id), setup)
+    throw error
+  }
 }
 export function available(r: Repo, id?: string) {
-  const current = selected(r)
-  if (current && current !== id) {
-    const { state: s } = load(r)
-    ensure(
-      s.paused || ['completed', 'cancelled'].includes(s.status),
-      'Pause current work or use a worktree',
-    )
-  }
+  // Interrupted writers can leave a stale or missing selection. The claim
+  // belongs to the directory, including work on its other branches.
+  const active = list(r).find(
+    (c) => c.root === r.root && c.id !== id && !c.paused && !['completed', 'cancelled'].includes(c.status),
+  )
+  ensure(!active, `Pause current work or use a worktree: ${active?.id} (${active?.branch})`)
 }
 // Keep the v1 progress file readable by older CLIs sharing this Git directory.
 // The original setup is historical: later commits and `limit` do not rewrite it.
@@ -214,28 +260,33 @@ export function draft(
       },
       delivery: { stop: options.stop ?? 'unset' },
     })
-    if (plan) atomic(setupFile(r, id), JSON.stringify(plan, null, 2) + '\n', undefined)
-    save(
-      r,
-      s,
-      (options.task ?? []).map((title) => ({ title, done: false })),
-    )
-    select(r, id)
+    const tasks = (options.task ?? []).map((title) => ({ title, done: false }))
+    saveAndSelect(r, s, tasks, undefined, plan)
     return s
   })
 }
 export function workspace(r: Repo, s: State) {
-  ensure(r.root === s.root && r.branch === s.branch, `Workspace mismatch: ${s.root} (${s.branch})`)
+  ensure(matchesCheckout(r, s), `Workspace mismatch: ${s.root} (${s.branch})`)
   if (s.base)
     ensure(
       r.head && r.tryGit('merge-base', '--is-ancestor', s.base, 'HEAD') !== undefined,
       'Baseline changed. Review history before continuing.',
     )
 }
+// The workspace lock serializes CapyFlow writers, but Git can switch branches
+// during a prompt, an external check, or snapshot calculation.
+function checkWrite(r: Repo, s: State) {
+  const now = new Repo(r.root)
+  workspace(now, s)
+  ensure(
+    now.root === r.root && now.common === r.common && now.branch === r.branch && now.head === r.head,
+    'Checkout changed; retry',
+  )
+}
 export function lifecycle(r: Repo, action: string, id?: string) {
   return locked(r.local('workspace'), () => {
     const { raw, state: s, tasks } = load(r, id)
-    workspace(r, s)
+    checkWrite(r, s)
     if (action === 'cancel') {
       ensure(s.status !== 'completed', 'Reopen completed work first')
       s.status = 'cancelled'
@@ -254,15 +305,15 @@ export function lifecycle(r: Repo, action: string, id?: string) {
       } else ensure(s.status !== 'cancelled', 'Use reopen')
       s.paused = false
     }
-    save(r, s, tasks, raw)
-    if (!s.paused && s.status !== 'cancelled') select(r, s.id)
+    if (!s.paused && s.status !== 'cancelled') saveAndSelect(r, s, tasks, raw)
+    else save(r, s, tasks, raw)
     return s
   })
 }
 export function edit(r: Repo, fn: (s: State, tasks: Task[]) => void, allowComplete = false) {
   return locked(r.local('workspace'), () => {
     const { raw, state: s, tasks } = load(r)
-    workspace(r, s)
+    checkWrite(r, s)
     ensure(
       !s.paused && s.status !== 'cancelled' && (allowComplete || s.status !== 'completed'),
       'Resume or reopen first',
@@ -276,6 +327,7 @@ function record(r: Repo, s: State, note: string) {
   const p = r.file(s.confirmed!.paths[0]),
     prev = read(p)
   ensure(front(prev).data.id === s.id, 'Change record mismatch')
+  checkWrite(r, s)
   atomic(p, prev.trimEnd() + '\n\n' + note + '\n', prev)
 }
 export function confirm(r: Repo, revision?: string, features?: string[]) {
@@ -285,13 +337,20 @@ export function confirm(r: Repo, revision?: string, features?: string[]) {
     for (const ref of [...s.features, ...s.related, ...s.reverts])
       ensure(ids.includes(ref), `Missing ${ref}`)
     if (s.status === 'draft') {
-      ensure(!ids.includes(s.id), 'Duplicate change')
       const path = `${docs}/changes/${s.id.slice(3, 7)}/${s.id.slice(7, 9)}/${s.id}-${s.slug}.md`
       const text = markdown(
         { id: s.id, title: s.title, features: s.features, related_changes: s.related, reverts: s.reverts },
         `# ${s.title}\n\n${s.reason}\n`,
       )
-      atomic(r.file(path), text, undefined)
+      // A previous confirm may have created the document but failed to save
+      // progress. Only reuse the exact generated record, never replace edits.
+      const existing = entries.find((e) => e.id === s.id)
+      if (existing) {
+        ensure(existing.path === path && existing.text.replaceAll('\r\n', '\n') === text, 'Duplicate change')
+      } else {
+        checkWrite(r, s)
+        atomic(r.file(path), text, undefined)
+      }
     } else {
       ensure(revision, 'Provide --revision with confirmed rationale')
       line.parse(revision)
@@ -299,6 +358,7 @@ export function confirm(r: Repo, revision?: string, features?: string[]) {
         const change = entries.find((e) => e.id === s.id && e.kind === 'change')
         ensure(change, 'Missing change')
         const { data, body } = front(change.text)
+        checkWrite(r, s)
         atomic(r.file(change.path), markdown({ ...data, features }, body), change.text)
       }
       const current = intent(checked(r).entries, s.id, s.features)
@@ -325,7 +385,7 @@ export function snapshot(r: Repo, s: State, ref = 'WORK') {
 function current(r: Repo, s: State) {
   ensure(s.confirmed && s.status !== 'draft', 'Confirm requirements and design first')
   ensure(
-    digest(intent(checked(r).entries, s.id, s.features)) === digest(s.confirmed),
+    digest(intent(checked(r).entries, s.id, s.features, s.confirmed)) === digest(s.confirmed),
     'Requirements or design changed; confirm --revision',
   )
   return snapshot(r, s)
@@ -517,41 +577,81 @@ export function complete(r: Repo, exception?: string) {
     s.completed = snapshot(r, s)
   })
 }
-export function status(r: Repo) {
-  const id = selected(r),
+// A commit in local history proves ancestry only. A PR URL or delivery stop proves no merge.
+function deliveryObservation(r: Repo, delivery: State['delivery']) {
+  const commit = delivery.push?.split('@').at(-1) ?? delivery.commit
+  const includedCommit =
+    r.head &&
+    commit &&
+    /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(commit) &&
+    // Unsupported Git versions reject the option before resolving the object.
+    r.tryGit('--no-lazy-fetch', 'merge-base', '--is-ancestor', commit, r.head) !== undefined
+      ? commit
+      : null
+  return { includedCommit, mergeStatus: 'unknown' as const }
+}
+export function status(repo: Repo) {
+  // A partial clone can otherwise fetch missing objects even for read-only commands.
+  const r = new Repo(repo.root, true)
+  const id = savedId(r),
     all = list(r),
     info = { root: r.root, branch: r.branch, head: r.head, changes: r.changes(), worktrees: r.worktrees() }
-  if (!id || !all.some((c) => c.id === id)) return { ...info, selected: null, candidates: all, missing: id }
-  const { state: s, tasks } = load(r)
+  const saved = all.find((c) => c.id === id)
+  const change = saved && readChange(r, saved.id)
+  if (!change || !matchesCheckout(r, change.state)) {
+    const previous = saved &&
+      change && {
+        ...saved,
+        verificationStatus: change.state.verification ? ('unchecked' as const) : ('missing' as const),
+        delivery: change.state.delivery,
+        observed: deliveryObservation(r, change.state.delivery),
+      }
+    return {
+      ...info,
+      selected: null,
+      candidates: candidates(r, all),
+      missing: saved ? undefined : id,
+      previous,
+    }
+  }
+  const { state: s, tasks } = change
   let warning: string | undefined
+  let key: string | null = null
   try {
     workspace(r, s)
+    key = snapshot(r, s)
   } catch (e) {
     warning = String(e)
   }
-  const key = warning ? null : snapshot(r, s)
+  const expected = s.completed ?? s.verification?.snapshot
   let approvalIssue: string | undefined
   if (s.confirmed && !warning) {
     try {
-      const actual = intent(checked(r).entries, s.id, s.features)
+      const actual = intent(checked(r).entries, s.id, s.features, s.confirmed)
       if (digest(actual) !== digest(s.confirmed))
-        approvalIssue = 'Requirements or design changed; confirm --revision'
+        approvalIssue = key && key === expected
+          ? 'Approval could not be matched. Check document line endings and the original approval.'
+          : 'Requirements or design changed; confirm --revision'
     } catch (err) {
       approvalIssue = err instanceof Error ? err.message : String(err)
     }
   }
+  // A failed read or an unverifiable legacy approval cannot contradict an identical snapshot.
+  if (approvalIssue && key && key === expected) warning = 'Unable to confirm approval for this snapshot.'
   const valid =
     !!key &&
     !approvalIssue &&
-    key === (s.completed ?? s.verification?.snapshot) &&
+    key === expected &&
     !!s.verification &&
     !s.failed &&
     tasks.length > 0 &&
     tasks.every((t) => t.done)
+  const verificationStatus = !s.verification ? 'missing' : warning ? 'unchecked' : valid ? 'current' : 'stale'
   const policy = settings(r).review
   const reviewRequired = s.review.enabled || policy.required
   const reviewCurrent =
     !!key &&
+    !warning &&
     (key === s.review.snapshot ||
       (key === s.completed && s.verification?.snapshot === s.review.snapshot && !!s.review.snapshot))
   const pendingReview = reviewRequired
@@ -606,6 +706,7 @@ export function status(r: Repo) {
     : undefined
   const upstream = r.tryGit('rev-parse', '--verify', '@{upstream}') ?? null
   const observed = {
+    ...deliveryObservation(r, s.delivery),
     lastTrailerCommit: latest || null,
     upstream,
     matchesUpstream: upstream ? upstream === r.head : null,
@@ -614,8 +715,8 @@ export function status(r: Repo) {
   const step = checkpoint()
   return {
     ...info,
-    selected: id,
-    workspaceSetup: originalSetup(r, id),
+    selected: s.id,
+    workspaceSetup: originalSetup(r, s.id),
     warning,
     overlaps,
     state: s,
@@ -625,6 +726,7 @@ export function status(r: Repo) {
     approvalCurrent: !!s.confirmed && !warning && !approvalIssue,
     approvalIssue,
     evidenceCurrent: valid,
+    verificationStatus,
     ready,
     checkpoint: step as ReturnType<typeof checkpoint>,
     reviewLimit: policy.maxRounds,

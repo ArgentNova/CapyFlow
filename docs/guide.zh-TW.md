@@ -4,6 +4,8 @@
 
 ## 安裝
 
+已接入的專案可直接參閱[在現有專案中升級 CapyFlow](#在現有專案中升級-capyflow)。
+
 本版本尚未發布，屬於本機 Alpha。需要 Git 和 Node.js 24.11+（24.x）或 26。Windows 的 OpenCode 和 Claude Code 已實測；其他環境仍需驗證。
 
 ```powershell
@@ -13,7 +15,7 @@ npx.cmd --yes pnpm@10.30.3 install --frozen-lockfile
 npm.cmd run typecheck
 npm.cmd test
 npm.cmd pack
-npm.cmd install -g .\capyflow-1.0.0-alpha.2.tgz
+npm.cmd install -g .\capyflow-1.0.0-alpha.3.tgz
 capyflow --version
 ```
 
@@ -47,6 +49,54 @@ capyflow status --json
 ## 接續工作
 
 切換 Agent 前停止舊寫入者。在相同工作區檢查 `capyflow list`、`capyflow status --json`，必要時執行 `capyflow resume <change-id>`。編輯前核對 ID、工作區及檢查點；狀態或恢復命令被拒絕時停止。另一台機器只能恢復已同步的紀錄。
+
+## 在現有專案中升級 CapyFlow
+
+**全域 CLI 只需升級一次，每個已接入的工作區都要分別更新。** `capyflow update` 會使用本機 CLI 隨附的範本更新目前工作區的整合檔案，不會下載新版 CLI。若已安裝目標版本，請直接從第 2 步開始，無須重新初始化。
+
+升級前先讓舊的 Agent 工作階段停止寫入。若仍有進行中的需求，請在原工作區執行 `capyflow status --json`，記下變更 ID、分支、任務和交付停止點。以下 PowerShell 範例請換成實際路徑和套件檔名。
+
+### 1. 升級全域 CLI
+
+- **已有可信任的新版 `.tgz`**：略過打包，直接執行下方的 `npm.cmd install -g`。
+- **從原始碼打包**：在 CapyFlow 原始碼目錄確認目前分支追蹤的是目標上游分支。若已取出指定版本，請略過 `git pull --ff-only`。任一步驟失敗時，先解決問題再繼續。
+
+```powershell
+cd D:\Code\CapyFlow
+git pull --ff-only
+npx.cmd --yes pnpm@10.30.3 install --frozen-lockfile
+npm.cmd pack
+```
+
+使用套件的實際路徑安裝，並核對版本：
+
+```powershell
+npm.cmd install -g D:\Code\CapyFlow\capyflow-1.0.0-alpha.3.tgz
+capyflow --version
+```
+
+### 2. 更新自己的專案
+
+切換到**自己的專案根目錄**。例如要更新 `shop`，請先預覽：
+
+```powershell
+cd D:\Code\shop
+capyflow update --json
+```
+
+檢查 `changes` 和 `warnings`。若提示保留了手動修改的檔案或既有 Hook，請先比對差異，保留需要的自訂內容。確認預覽後再執行以下命令；若 `changes` 為空，請略過 `--apply`：
+
+```powershell
+capyflow update --apply
+capyflow doctor --json
+capyflow status --json
+```
+
+確認 `doctor` 的 `version`（CLI）和 `installed`（目前工作區）都是目標版本，且 `healthy` 為 `true`。否則請依 `problems` 逐項排查。若其他 worktree 也有接入 CapyFlow，例如 `D:\Code\shop-order-export`，請到各自的目錄重複第 2 步。
+
+### 升級後接續工作
+
+在原工作區和分支開啟新的 Agent 工作階段，核對變更 ID、任務和停止點。若 `selected` 為 `null`，先確認分支，再用 `capyflow list` 尋找原需求。確認要繼續後執行 `capyflow resume <id>`，再檢查狀態。若 Git 追蹤的檔案有變更，請查看 `verificationStatus`：`unchecked` 表示暫時無法核對，`stale` 表示需要重新驗證。
 
 ## 疑難排解
 

@@ -66,7 +66,12 @@ try {
   assert.ok(updated('update').changes.some((c) => c.file.endsWith('references/workspace.md')))
   updated('update', '--apply')
   const after = updated('status')
-  assert.deepEqual(after, { ...before, workspaceSetup: null })
+  assert.deepEqual(after, {
+    ...before,
+    workspaceSetup: null,
+    verificationStatus: 'missing',
+    observed: { ...before.observed, includedCommit: null, mergeStatus: 'unknown' },
+  })
   assert.deepEqual(readFileSync(progress), raw)
   assert.deepEqual(readFileSync(join(media, 'AGENTS.md')), instructions)
   assert.equal(readFileSync(join(media, 'probe.rs'), 'utf8'), 'work in progress')
@@ -109,7 +114,12 @@ try {
     updatedMain = cf(main, next)
   assert.ok(verified.evidenceCurrent)
   updatedMain('update', '--apply')
-  assert.deepEqual(updatedMain('status'), { ...verified, workspaceSetup: null })
+  assert.deepEqual(updatedMain('status'), {
+    ...verified,
+    workspaceSetup: null,
+    verificationStatus: 'current',
+    observed: { ...verified.observed, includedCommit: null, mergeStatus: 'unknown' },
+  })
   updatedMain('complete')
   assert.ok(oldMain('status').ready)
   const modern = currentDraft(

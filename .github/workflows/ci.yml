@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: ${{ matrix.os }} / Node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-26-intel]
+        node: [24, 26]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # The upgrade test builds alpha.1 from repository history.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: pnpm install --frozen-lockfile
+      - run: npm run typecheck
+      - name: Build and test
+        run: npm test -- --maxWorkers=5
+      - run: node dist/cli.mjs docs check
+      - run: npm pack
+      - run: npm run test:pack
+      - name: Test upgrade from alpha.1 across worktrees
+        shell: bash
+        run: |
+          # GNU tar interprets backslash escapes in Windows paths such as D:\a\_temp.
+          previous="$(cd "$RUNNER_TEMP" && pwd -P)/alpha1"
+          mkdir "$previous"
+          git archive 20e4a25af3c0a10010e2376b8e672cdc4ad57a90 | tar -x -C "$previous"
+          pnpm --dir "$previous" install --frozen-lockfile
+          pnpm --dir "$previous" run build
+          node tests/upgrade-workspace.mjs "$previous/dist/cli.mjs"

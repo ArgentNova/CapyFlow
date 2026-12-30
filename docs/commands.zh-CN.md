@@ -88,6 +88,14 @@ CapyFlow 安装一个名为 `capyflow` 的 Skill。它告诉 Agent 何时调查�
 
 `[id]` 是本地变更 ID；省略时使用当前选择。没有当前选择时，交互模式下的 `resume` 可以从当前检出匹配的变更中选择。在工作区或基线不匹配时，这些生命周期操作会拒绝执行。
 
+例如，在 `fix/menu` 完成需求后切回 `main`，`status --json` 返回 `selected: null`，把原需求列在 `previous`，只在 `candidates` 中列出当前目录、当前分支可选择的需求。`status` 不改写选择。若未另选需求，切回 `fix/menu` 即可再次看到原进度。若原需求仍在进行，请先回原分支暂停，或使用独立工作树。
+
+读取验证状态时，优先看 `verificationStatus`：`current` 有效，`stale` 已失效，`missing` 没有验证记录，`unchecked` 无法核验。工作区基线异常时仍会阻止写入；仅凭 `evidenceCurrent: false` 不能判定失效。其他分支的记录见 `previous.verificationStatus`。
+
+旧版记录若混用了 LF 和 CRLF，升级后会尝试匹配原始审批记录。按文件尝试混合换行组合时，每组最多 8 份、合计 131072 个 UTF-16 代码单元。快照相同但审批无法匹配时显示 `unchecked`，请检查原始文档和换行设置。
+
+`delivery.stop` 是用户指定的停止点。`observed.includedCommit` 表示本地历史包含已记录的推送或提交，原需求的观察结果见 `previous.observed`。`status` 不联网，`mergeStatus` 为 `unknown`。Git 不支持 `--no-lazy-fetch` 时跳过交付提交检查。提交可达或有 PR 链接都不能证明 PR 已合并；压缩合并或变基也可能改变提交 ID。
+
 ### 提案与确认
 
 **`capyflow workspace options`**：只读列出当前状态、worktree、本地分支和本地缓存的远程跟踪分支，不执行 fetch。无专用参数。

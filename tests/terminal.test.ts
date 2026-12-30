@@ -15,7 +15,14 @@ async function setupPrompt(root: string, chinese: boolean, approve: boolean) {
   await interact(root, [], prompts, input)
 }
 
-async function interact(root: string, args: string[], prompts: string[], input: string[]) {
+async function interact(
+  root: string,
+  args: string[],
+  prompts: string[],
+  input: string[],
+  beforeInput?: () => void,
+  expected = 0,
+) {
   const proc = spawn(
     process.execPath,
     ['--import', new URL('../tests/terminal.mjs', import.meta.url).href, testCli, ...args],
@@ -27,6 +34,7 @@ async function interact(root: string, args: string[], prompts: string[], input: 
   proc.stdout.on('data', (chunk) => {
     transcript += chunk
     if (i < prompts.length && stripVTControlCharacters(transcript).includes(prompts[i])) {
+      beforeInput?.()
       proc.stdin.write(input[i++])
       if (i === prompts.length) proc.stdin.end()
     }
@@ -38,7 +46,7 @@ async function interact(root: string, args: string[], prompts: string[], input: 
     proc.on('close', resolve)
     proc.on('error', reject)
   })
-  expect(code, stripVTControlCharacters(transcript).slice(-700)).toBe(0)
+  expect(code, stripVTControlCharacters(transcript).slice(-700)).toBe(expected)
   expect(i).toBe(prompts.length)
   return stripVTControlCharacters(transcript)
 }
@@ -73,4 +81,23 @@ test('interactive resume: missing selection offers both changes and honors a non
   for (const id of [first, second]) expect(output).toContain(id)
   expect(cli(r, 'status').data).toMatchObject({ selected: candidates[1].id, state: { paused: false } })
   expect(load(r, candidates[0].id).raw).toBe(saved)
+})
+
+test('interactive resume rejects a same-commit branch switch while the picker is open', async () => {
+  const r = fixture()
+  const id = managed(r)
+  lifecycle(r, 'pause')
+  const before = load(r).raw
+  fs.unlinkSync(r.local('current.json'))
+  const output = await interact(
+    r.root,
+    ['resume'],
+    ['Choose a change to resume'],
+    ['\r'],
+    () => r.git('switch', '-c', 'other'),
+    1,
+  )
+  expect(output).toContain('Workspace mismatch')
+  expect(load(r, id).raw).toBe(before)
+  expect(fs.existsSync(r.local('current.json'))).toBe(false)
 })
