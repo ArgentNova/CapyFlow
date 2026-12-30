@@ -29,7 +29,9 @@ export class Repo {
   common: string
   branch: string | null
   head: string | null
-  constructor(cwd = process.cwd()) {
+  private readonly offline: boolean
+  constructor(cwd = process.cwd(), offline = false) {
+    this.offline = offline
     this.root = fs.realpathSync(run(cwd, 'git', ['rev-parse', '--show-toplevel']).trimEnd())
     this.common = fs.realpathSync(
       this.git('rev-parse', '--path-format=absolute', '--git-common-dir').trimEnd(),
@@ -38,7 +40,11 @@ export class Repo {
     this.head = this.tryGit('rev-parse', '--verify', 'HEAD') || null
   }
   git(...args: string[]) {
-    return run(this.root, 'git', args)
+    // Older Git ignores GIT_NO_LAZY_FETCH. Deny all Git transports as a fallback.
+    const env = this.offline
+      ? { ...process.env, GIT_NO_LAZY_FETCH: '1', GIT_OPTIONAL_LOCKS: '0', GIT_ALLOW_PROTOCOL: '' }
+      : process.env
+    return run(this.root, 'git', args, undefined, env)
   }
   tryGit(...args: string[]) {
     try {

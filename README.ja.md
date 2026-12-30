@@ -27,7 +27,7 @@ cd CapyFlow
 npx.cmd --yes pnpm@10.30.3 install --frozen-lockfile
 npm.cmd run build
 npm.cmd pack
-npm.cmd install -g .\capyflow-1.0.0-alpha.2.tgz
+npm.cmd install -g .\capyflow-1.0.0-alpha.3.tgz
 ```
 
 信頼できる Git プロジェクトで `capyflow` を実行し、セットアップを確認してからエージェントに CapyFlow の使用を依頼してください。権限はホストが管理します。ローカルチェックは GitHub PR や CI の状態を保証しません。

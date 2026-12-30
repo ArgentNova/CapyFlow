@@ -1,13 +1,13 @@
 {
   "name": "capyflow",
-  "version": "1.0.0-alpha.2",
+  "version": "1.0.0-alpha.3",
   "description": "Local, Git-backed development workflow for coding agents",
   "license": "MIT",
   "type": "module",
   "engines": { "node": "^24.11.0 || >=26" },
   "packageManager": "pnpm@10.30.3",
   "bin": { "capyflow": "dist/cli.mjs" },
-  "files": ["dist", "templates", "docs", "assets"],
+  "files": ["dist", "templates", "docs", "!docs/capyflow/**", "assets"],
   "scripts": {
     "build": "tsdown src/cli.ts --format esm --clean",
     "typecheck": "tsc --noEmit",

@@ -52,7 +52,7 @@ git clone https://github.com/ArgentNova/CapyFlow.git
 cd CapyFlow
 npx.cmd --yes pnpm@10.30.3 install --frozen-lockfile
 npm.cmd pack
-npm.cmd install -g .\capyflow-1.0.0-alpha.2.tgz
+npm.cmd install -g .\capyflow-1.0.0-alpha.3.tgz
 capyflow --version
 ```
 

@@ -47,6 +47,8 @@ try {
   execFileSync('tar', ['-xzf', tarball, '-C', parent])
   const previous = join(parent, 'package'),
     manifest = join(previous, 'package.json')
+  assert.ok(existsSync(join(previous, 'docs/commands.en.md')))
+  assert.equal(existsSync(join(previous, 'docs/capyflow')), false)
   const oldVersion = '1.0.0-alpha.0'
   writeFileSync(
     manifest,

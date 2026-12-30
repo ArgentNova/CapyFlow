@@ -41,7 +41,7 @@ test('E2E-02/05/11: incremental adoption, tag lookup, revision, ADR and timezone
   )
   r.git('add', 'README.md', 'AGENTS.md', 'report.mjs', 'payment.mjs', 'shop.test.mjs')
   r.git('commit', '-m', 'legacy CSV')
-  const w = new Repo(r.root)
+  let w = new Repo(r.root)
   setup(w, 'init', { apply: true })
   expect(checked(w).entries).toEqual([])
   const observed = 'Observed: CSV in report.mjs. Confirmed: use UTC (README.md). Open: maximum file size.'
@@ -61,9 +61,11 @@ test('E2E-02/05/11: incremental adoption, tag lookup, revision, ADR and timezone
   w.git('add', 'docs', '.capyflow/config.yaml')
   w.git('commit', '-m', 'document observed behavior')
   w.git('tag', 'csv-only')
+  const legacyHead = w.head
+  w = new Repo(r.root)
   const req = 'docs/capyflow/features/order-export/requirements.md'
   fs.appendFileSync(w.file(req), 'Excel (.xlsx) is supported. Retain files for seven days.\n')
-  const id = start(new Repo(w.root), 'excel', 'Finance needs Excel')
+  const id = start(w, 'excel', 'Finance needs Excel')
   write('report.mjs', `export const formats=['csv','xlsx'];export const days=7\n`)
   fs.appendFileSync(
     w.file('shop.test.mjs'),
@@ -79,7 +81,7 @@ test('E2E-02/05/11: incremental adoption, tag lookup, revision, ADR and timezone
     show(w, 'order-export')
       .documents.map((e) => e.text)
       .join(),
-  ).toContain(w.head)
+  ).toContain(legacyHead)
   expect(show(w, 'order-export').referencedBy).toHaveLength(1)
   expect(load(w).state.id).toBe(id)
   const adr = decision(w, 'worker', 'Use a worker', 'Large reports block interactive requests.')

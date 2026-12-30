@@ -201,7 +201,31 @@ export function decision(
   )
   return { id, file }
 }
-export function intent(entries: Entry[], id: string, features: string[]) {
+// Git can restore LF documents as CRLF on checkout. Keep existing v1 approvals
+// (hashed with raw line endings) and use LF for newly confirmed documents.
+function documentDigest(entries: Entry[], previous?: string) {
+  if (previous && digest(entries) === previous) return previous
+  const normalized = entries.map((e) => ({ ...e, text: e.text.replaceAll('\r\n', '\n') }))
+  const key = digest(normalized)
+  if (!previous || previous === key) return key
+  const windows = normalized.map((e) => ({ ...e, text: e.text.replaceAll('\n', '\r\n') }))
+  if (digest(windows) === previous) return previous
+  // v1 stored one digest for a group, including old CRLF and newly created LF files.
+  // Bound compatibility work on large groups. Never accept without an exact digest match.
+  if (entries.length <= 8 && normalized.reduce((n, e) => n + e.text.length, 0) <= 128 * 1024) {
+    for (let mask = 1; mask < (1 << entries.length) - 1; mask++) {
+      const variant = normalized.map((e, i) => (mask & (1 << i) ? windows[i] : e))
+      if (digest(variant) === previous) return previous
+    }
+  }
+  return key
+}
+export function intent(
+  entries: Entry[],
+  id: string,
+  features: string[],
+  previous?: { requirements: string; design: string },
+) {
   const change = entries.find((e) => e.id === id && e.kind === 'change')
   ensure(change, `Missing change: ${id}`)
   ensure(digest(front(change.text).data.features) === digest(features), 'Reconcile changed feature scope')
@@ -209,8 +233,14 @@ export function intent(entries: Entry[], id: string, features: string[]) {
   for (const e of entries) if (features.includes(e.id)) e.links.forEach((r) => refs.add(r))
   const relevant = entries.filter((e) => refs.has(e.id))
   return {
-    requirements: digest(relevant.filter((e) => e.kind === 'requirements')),
-    design: digest(relevant.filter((e) => e.kind === 'design' || e.kind === 'decision')),
+    requirements: documentDigest(
+      relevant.filter((e) => e.kind === 'requirements'),
+      previous?.requirements,
+    ),
+    design: documentDigest(
+      relevant.filter((e) => e.kind === 'design' || e.kind === 'decision'),
+      previous?.design,
+    ),
     paths: [change.path, ...relevant.map((e) => e.path)],
   }
 }

@@ -92,7 +92,7 @@ if (action === 'init') {
     readdirSync(root).filter((file) => file !== 'candidate.tgz'),
     ['tools'],
   )
-  assert.equal(json('tools/node_modules/capyflow/package.json').version, '1.0.0-alpha.2')
+  assert.equal(json('tools/node_modules/capyflow/package.json').version, '1.0.0-alpha.3')
   mkdirSync(repo)
   const g = (...args) => git('reports', ...args)
   g('init', '-b', 'main')

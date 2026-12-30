@@ -82,18 +82,60 @@ function emit(result: unknown) {
         console.log(`${tr('Review exception', '审核例外')}: ${s.state.exception.reason}`)
       if (s.warning) console.log(s.warning)
       if (s.approvalIssue) console.log(s.approvalIssue)
-      if (s.state.verification && !s.evidenceCurrent)
-        console.log(tr('Verification is stale', '验证结果已失效'))
+      if (s.verificationStatus === 'stale') console.log(tr('Verification is stale', '验证结果已失效'))
+      if (s.verificationStatus === 'unchecked')
+        console.log(tr('Cannot check verification in this workspace.', '当前工作区无法核验。'))
       for (const item of s.overlaps) console.log(`${tr('Related', '相关需求')}: ${item.id} ${item.title}`)
     } else {
-      console.log(
-        tr(
-          'No change selected. Use capyflow list or ask your agent to start a change.',
-          '未选择需求。使用 capyflow list 或向 Agent 提出新需求。',
-        ),
-      )
-      for (const c of s.candidates) console.log(`  ${c.id}  ${c.title}  ${c.root}`)
+      if (!s.candidates.some((c) => c.status !== 'completed'))
+        console.log(tr('No active change on this branch.', '当前分支无进行中的需求。'))
+      if (!s.previous || s.candidates.length) console.log(tr('No change selected.', '未选择需求。'))
+      const p = s.previous
+      if (p) {
+        const label =
+          p.status === 'completed'
+            ? tr('Completed', '已完成')
+            : p.status === 'cancelled'
+              ? tr('Cancelled', '已取消')
+              : p.paused
+                ? tr('Paused', '已暂停')
+                : tr('In progress', '进行中')
+        console.log(`${label}: ${p.id}  ${p.title}  [${p.branch ?? 'HEAD'}]  ${p.root}`)
+        if (p.verificationStatus === 'unchecked')
+          console.log(
+            tr(
+              'Verification preserved. Return to the original checkout to check it.',
+              '验证记录已保留，需回到原工作区和分支核验。',
+            ),
+          )
+        if (p.paused)
+          console.log(tr('Return to the original checkout and run', '请回到原工作区和分支，执行') + ` capyflow resume ${p.id}`)
+        else if (!['completed', 'cancelled'].includes(p.status))
+          console.log(
+            tr(
+              'Return to that checkout to continue or pause the change.',
+              '请回到原工作区和分支继续或暂停该需求。',
+            ),
+          )
+      }
+      if (s.candidates.length) {
+        console.log(
+          p && !p.paused && !['completed', 'cancelled'].includes(p.status)
+            ? tr('Candidates after pausing the other change:', '暂停原需求后可选择：')
+            : tr('Choose with capyflow resume <id>:', '使用 capyflow resume <id> 选择需求：'),
+        )
+        for (const c of s.candidates) console.log(`  ${c.id}  ${c.title}  ${c.paused ? 'paused' : c.status}`)
+      }
     }
+    const observed = 'state' in s ? s.observed : s.previous?.observed
+    const delivery = 'state' in s ? s.state.delivery : s.previous?.delivery
+    if (observed?.includedCommit)
+      console.log(
+        `${tr('Recorded commit in current history', '当前历史包含已记录的提交')}: ${observed.includedCommit}`,
+      )
+    if (delivery?.pr) console.log(`${tr('Recorded PR', '已记录 PR')}: ${delivery.pr}`)
+    if (delivery?.pr || ('previous' in s && s.previous?.status === 'completed'))
+      console.log(tr('Merge status unknown (offline).', '合并状态未知（未查询远端）。'))
     console.log(`${tr('Changed files', '变更文件')}: ${s.changes.length}`)
   } else if (result && typeof result === 'object' && 'healthy' in result) {
     const d = result as ReturnType<typeof doctor>
@@ -339,9 +381,7 @@ for (const name of ['pause', 'resume', 'cancel', 'reopen'])
   cli.command(`${name} [id]`).action(async (id) => {
     const r = repo()
     if (name === 'resume' && !id && !flow.selected(r) && !json && process.stdin.isTTY) {
-      const candidates = flow
-        .list(r)
-        .filter((c) => c.root === r.root && c.branch === r.branch && c.status !== 'cancelled')
+      const candidates = flow.candidates(r)
       ensure(candidates.length, tr('No matching change in this checkout', '当前工作区没有可继续的需求'))
       id = choice(
         await ui.select({
@@ -419,7 +459,14 @@ cli
 cli
   .command('complete')
   .option('--review-exception <reason>', 'explicit human exception when project policy permits')
-  .action((o) => emit(flow.complete(repo(), o.reviewException)))
+  .action((o) => {
+    const r = repo()
+    ensure(
+      flow.selected(r),
+      tr('No change selected for completion on this branch.', '当前分支没有选中待收尾的需求。'),
+    )
+    emit(flow.complete(r, o.reviewException))
+  })
 cli
   .command('branch <name>')
   .option('--base <ref>', 'starting revision', 'HEAD')
