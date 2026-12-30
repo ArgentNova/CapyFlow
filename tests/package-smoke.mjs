@@ -44,7 +44,8 @@ const install = (archive) =>
 try {
   execFileSync('git', ['init', '-b', 'main', cwd], { env })
   // Derive an older template and manifest from the packed CLI, never from a published package.
-  execFileSync('tar', ['-xzf', tarball, '-C', parent])
+  // GNU tar under Git Bash treats a Windows drive letter in -f as a remote host.
+  execFileSync('tar', ['-xzf', '-'], { cwd: parent, input: readFileSync(tarball) })
   const previous = join(parent, 'package'),
     manifest = join(previous, 'package.json')
   assert.ok(existsSync(join(previous, 'docs/commands.en.md')))
