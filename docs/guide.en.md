@@ -4,6 +4,8 @@
 
 ## Quick start
 
+Already set up? Go to [Upgrade CapyFlow in an existing project](#upgrade-capyflow-in-an-existing-project).
+
 ### 1. Install the CLI
 
 You'll need Git, Node.js 24.11 or later in the 24.x line (or 26 and above), and a working coding agent. This alpha has been tested on Windows with OpenCode and Claude Code. CapyFlow hasn't been published to npm; build and install it from source in PowerShell:
@@ -72,9 +74,53 @@ Stop the previous writer, then open the new session in the **same worktree** wit
 
 Confirm the ID if there are multiple changes. Explicitly resume paused work and read the live state again before editing. If status or resume fails, resolve it before writing. On another machine, only synced records and commits are available. See [Inspect, pause and resume](commands.en.md#inspect-pause-and-resume).
 
+## Upgrade CapyFlow in an existing project
+
+**Upgrade the global CLI once, then update each integrated worktree.** `capyflow update` refreshes the current worktree using templates from the installed CLI. It doesn't download a new CLI. If you already have the target version, start at step 2. You don't need to initialize again.
+
+Stop any agent sessions that are writing files. For ongoing work, run `capyflow status --json` in the original worktree and note the change ID, branch, tasks and delivery stop. Substitute your paths and package name in these PowerShell examples.
+
+### 1. Upgrade the global CLI
+
+- **Have a trusted `.tgz` for the new version?** Skip to `npm.cmd install -g` below.
+- **Building from source?** In the CapyFlow source repository, check that your branch tracks the intended upstream branch. If you've already checked out a specific version, skip `git pull --ff-only`. If a command fails, resolve the issue before continuing.
+
+```powershell
+cd D:\Code\CapyFlow
+git pull --ff-only
+npx.cmd --yes pnpm@10.30.3 install --frozen-lockfile
+npm.cmd pack
+```
+
+Install the package using its actual path and check the version:
+
+```powershell
+npm.cmd install -g D:\Code\CapyFlow\capyflow-1.0.0-alpha.3.tgz
+capyflow --version
+```
+
+### 2. Update your project
+
+Go to **your project's root** and preview the changes. For example, to update `shop`:
+
+```powershell
+cd D:\Code\shop
+capyflow update --json
+```
+
+Review `changes` and `warnings`. If the preview mentions preserved local edits or existing hooks, compare them and keep any customizations you need. Once you approve the preview, run the following commands. Skip `--apply` if `changes` is empty.
+
+```powershell
+capyflow update --apply
+capyflow doctor --json
+capyflow status --json
+```
+
+In the `doctor` output, both `version` (CLI) and `installed` (this worktree) should match the target version, with `healthy: true`. Otherwise, check `problems`. Repeat step 2 in each other worktree that uses CapyFlow, such as `D:\Code\shop-order-export`.
+
 ### Continue older work after upgrading
 
-Stop the previous session and note the change ID, branch, tasks and delivery stop from `capyflow status --json`. After upgrading the CLI, preview `capyflow update --json` separately in each integrated worktree and apply with `capyflow update --apply` after review. In the new session, check `capyflow doctor` and `capyflow status --json`. Check whether verification is still current if tracked files changed.
+Open a new agent session on the original branch in the original worktree. Compare the change ID, tasks and delivery stop with your notes. If `selected` is `null`, check the branch and use `capyflow list` to find the change. To resume it, confirm the ID, run `capyflow resume <id>` and check status again. If tracked files changed, check `verificationStatus`: `unchecked` means verification couldn't be assessed; `stale` requires new checks.
 
 Older changes show `workspaceSetup: null` because their setup choices were not recorded separately. Keep the original ID, baseline, worktree and progress. Setup selection is for new changes.
 

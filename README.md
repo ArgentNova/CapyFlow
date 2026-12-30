@@ -43,6 +43,8 @@ The comparison covers documented built-in workflows; extensions, custom workflow
 
 ## Quick start
 
+**Already using CapyFlow?** Upgrade the global CLI once, then run `capyflow update --json` in each project worktree to preview changes. See [Upgrade CapyFlow in an existing project](docs/guide.en.md#upgrade-capyflow-in-an-existing-project).
+
 ### 1. Install the CLI
 
 You'll need Git, Node.js 24.11 or later in the 24.x line (or 26 and above), and a working coding agent. This local alpha has been tested on Windows with OpenCode and Claude Code. Codex is selectable but untested. CapyFlow hasn't been published to npm; build the package from source in PowerShell:

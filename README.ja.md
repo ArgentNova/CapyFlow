@@ -21,6 +21,8 @@ CapyFlow はコーディングエージェント向けの AI 開発ワークフ�
 
 現在は**未公開のローカル Alpha** です。Windows の OpenCode と Claude Code で検証済みですが、他の環境は追加検証が必要です。Git と Node.js 24.11+（24.x）または 26 が必要です。
 
+**導入済みの場合**は、グローバル CLI を更新してから、各プロジェクトのワークツリーごとに `capyflow update --json` で変更を確認します。[既存のプロジェクトで CapyFlow を更新する](docs/guide.ja.md#既存のプロジェクトで-capyflow-を更新する)を参照してください。
+
 ```powershell
 git clone https://github.com/ArgentNova/CapyFlow.git
 cd CapyFlow

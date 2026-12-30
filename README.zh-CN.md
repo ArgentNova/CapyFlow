@@ -43,6 +43,8 @@ CapyFlow 把这些问题放进同一条工作流：先确认可验收的行为�
 
 ## 快速开始
 
+**项目已经接入？** 先升级全局 CLI，再到每个项目工作区运行 `capyflow update --json` 预览变更。见[在已有项目中升级 CapyFlow](docs/guide.zh-CN.md#在已有项目中升级-capyflow)。
+
 ### 1. 安装 CLI
 
 准备 Git、Node.js 24.11 或更新的 24.x（也支持 26 及以上）和已经能使用的编码 Agent。当前是本地 Alpha，已在 Windows 上用 OpenCode 和 Claude Code 实测；Codex 可选，尚未实测。CapyFlow 尚未发布到 npm，以下在 PowerShell 从源码打包：

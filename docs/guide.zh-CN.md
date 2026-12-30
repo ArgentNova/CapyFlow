@@ -4,6 +4,8 @@
 
 ## 快速开始
 
+已接入的项目可以直接看[在已有项目中升级 CapyFlow](#在已有项目中升级-capyflow)。
+
 ### 1. 安装 CLI
 
 准备 Git、Node.js 24.11 或更新的 24.x（也支持 26 及以上）和已经能正常使用的编码 Agent。当前 Alpha 已在 Windows 上用 OpenCode 和 Claude Code 实测。CapyFlow 尚未发布到 npm，在 PowerShell 从源码打包安装：
@@ -72,9 +74,53 @@ capyflow --version
 
 有多个变更时核对 ID；暂停过的任务要显式恢复，再读一次实时状态。如果恢复失败，先解决原因再改文件。换机器时，只能接续实际同步过去的提交和记录。见[查询、暂停与继续](commands.zh-CN.md#查询暂停与继续)。
 
+## 在已有项目中升级 CapyFlow
+
+**全局 CLI 升级一次，每个已接入的工作区分别更新。** `capyflow update` 使用本机 CLI 自带的模板刷新当前工作区的接入文件，不会下载新版 CLI。已经装好目标版本？直接从第 2 步开始，无需重新初始化。
+
+升级前先让旧 Agent 会话停止写入。如果有未完成的需求，在原工作区运行 `capyflow status --json`，记下变更 ID、分支、任务和交付停止点。以下 PowerShell 示例中的路径和包名请换成自己的。
+
+### 1. 升级全局 CLI
+
+- **已有可信的新版 `.tgz`**：跳过打包，直接执行下方的 `npm.cmd install -g`。
+- **从源码打包**：在 CapyFlow 源码目录确认当前分支跟踪的是目标上游分支。若已检出指定版本，跳过 `git pull --ff-only`。任一步失败时，先解决问题再继续。
+
+```powershell
+cd D:\Code\CapyFlow
+git pull --ff-only
+npx.cmd --yes pnpm@10.30.3 install --frozen-lockfile
+npm.cmd pack
+```
+
+用安装包的实际路径安装，检查版本号是否符合预期：
+
+```powershell
+npm.cmd install -g D:\Code\CapyFlow\capyflow-1.0.0-alpha.3.tgz
+capyflow --version
+```
+
+### 2. 更新自己的项目
+
+切到**自己的项目根目录**。例如要更新 `shop`，先预览：
+
+```powershell
+cd D:\Code\shop
+capyflow update --json
+```
+
+检查 `changes` 和 `warnings`。如果提示保留了手动修改的文件或已有 Hook，先核对差异，保留需要的自定义内容。确认预览后再执行以下命令；若 `changes` 为空，跳过 `--apply`：
+
+```powershell
+capyflow update --apply
+capyflow doctor --json
+capyflow status --json
+```
+
+检查 `doctor` 的 `version`（CLI）和 `installed`（当前工作区）是否都是目标版本，且 `healthy` 为 `true`。否则按 `problems` 逐项排查。如果还在 `D:\Code\shop-order-export` 等其他 worktree 使用 CapyFlow，进入各自目录重复第 2 步。
+
 ### 升级时继续旧变更
 
-先停下旧会话并记下 `capyflow status --json` 中的变更 ID、分支、任务和停止点。更新 CLI 后，在每个已接入的 worktree 独立运行 `capyflow update --json` 检查预览，确认后用 `capyflow update --apply`。新会话用 `capyflow doctor` 和 `capyflow status --json` 核对接入及进度；有受跟踪文件变化时，检查旧验证是否仍有效。
+在原工作区和分支打开新 Agent 会话，核对变更 ID、任务和停止点。若 `selected` 为 `null`，先核对分支并用 `capyflow list` 查找原需求。确认需要恢复时执行 `capyflow resume <id>`，再读取状态。如果受 Git 跟踪的文件有变化，检查 `verificationStatus`；`unchecked` 表示暂时无法核验，`stale` 表示需要重新验证。
 
 旧变更的 `workspaceSetup: null` 表示创建时尚未记录开工设置。保留原 ID、基线和进度，在原 worktree 接着做；只在新建变更时走开工选择。
 
