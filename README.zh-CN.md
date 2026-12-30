@@ -2,6 +2,7 @@
   <img src="assets/capyflow-logo.svg" alt="CapyFlow 标志" width="128">
   <h1>CapyFlow</h1>
   <p><strong>让 AI 开发像卡皮巴拉一样从容。</strong></p>
+  <p><a href="https://github.com/ArgentNova/CapyFlow/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush"><img src="https://github.com/ArgentNova/CapyFlow/actions/workflows/ci.yml/badge.svg?branch=main&amp;event=push" alt="main 分支 CI 状态"></a></p>
   <p><a href="README.md">English</a> · 简体中文 · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a></p>
 </div>
 
@@ -47,7 +48,14 @@ CapyFlow 把这些问题放进同一条工作流：先确认可验收的行为�
 
 ### 1. 安装 CLI
 
-准备 Git、Node.js 24.11 或更新的 24.x（也支持 26 及以上）和已经能使用的编码 Agent。当前是本地 Alpha，已在 Windows 上用 OpenCode 和 Claude Code 实测；Codex 可选，尚未实测。CapyFlow 尚未发布到 npm，以下在 PowerShell 从源码打包：
+准备 Git、Node.js 24.11 或更新的 24.x（也支持 26 及以上）和已经能使用的编码 Agent。
+
+- **CLI 跨平台验证：** GitHub Actions 在 Windows、Linux（Ubuntu）和 macOS（Intel）上分别使用 Node.js 24 和 26，自动测试 CLI 功能、安装和升级。暂未覆盖 Apple Silicon 原生环境。
+- **Agent 接入实测：** 已在 Windows 上验证 OpenCode 和 Claude Code。其他平台的 Agent 接入以及 Codex 尚未实测。
+
+当前 Alpha 版尚未发布到 npm。根据操作系统选择下面一组命令，从源码打包安装。
+
+**Windows（PowerShell）**
 
 ```powershell
 git clone https://github.com/ArgentNova/CapyFlow.git
@@ -55,6 +63,17 @@ cd CapyFlow
 npx.cmd --yes pnpm@10.30.3 install --frozen-lockfile
 npm.cmd pack
 npm.cmd install -g .\capyflow-1.0.0-alpha.3.tgz
+capyflow.cmd --version
+```
+
+**macOS / Linux（Bash 或 Zsh）**
+
+```sh
+git clone https://github.com/ArgentNova/CapyFlow.git
+cd CapyFlow
+npx --yes pnpm@10.30.3 install --frozen-lockfile
+npm pack
+npm install -g ./capyflow-1.0.0-alpha.3.tgz
 capyflow --version
 ```
 

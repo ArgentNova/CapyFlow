@@ -2,6 +2,7 @@
   <img src="assets/capyflow-logo.svg" alt="CapyFlow logo" width="128">
   <h1>CapyFlow</h1>
   <p><strong>A calmer way to develop with AI agents.</strong></p>
+  <p><a href="https://github.com/ArgentNova/CapyFlow/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush"><img src="https://github.com/ArgentNova/CapyFlow/actions/workflows/ci.yml/badge.svg?branch=main&amp;event=push" alt="CI on main"></a></p>
   <p>English · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a></p>
 </div>
 
@@ -47,7 +48,14 @@ The comparison covers documented built-in workflows; extensions, custom workflow
 
 ### 1. Install the CLI
 
-You'll need Git, Node.js 24.11 or later in the 24.x line (or 26 and above), and a working coding agent. This local alpha has been tested on Windows with OpenCode and Claude Code. Codex is selectable but untested. CapyFlow hasn't been published to npm; build the package from source in PowerShell:
+You'll need Git, Node.js 24.11 or later in the 24.x line (or 26 and above), and a working coding agent.
+
+- **CLI compatibility:** GitHub Actions tests the CLI, package installation and upgrades on Windows, Linux (Ubuntu) and macOS (Intel) with Node.js 24 and 26. Native Apple Silicon is outside this test matrix.
+- **Agent integrations:** OpenCode and Claude Code have been tested on Windows. Agent integrations on other platforms and Codex on any platform remain unverified.
+
+This alpha is not yet on npm. Build and install it from source using the commands for your system.
+
+**Windows (PowerShell)**
 
 ```powershell
 git clone https://github.com/ArgentNova/CapyFlow.git
@@ -55,6 +63,17 @@ cd CapyFlow
 npx.cmd --yes pnpm@10.30.3 install --frozen-lockfile
 npm.cmd pack
 npm.cmd install -g .\capyflow-1.0.0-alpha.3.tgz
+capyflow.cmd --version
+```
+
+**macOS / Linux (Bash or Zsh)**
+
+```sh
+git clone https://github.com/ArgentNova/CapyFlow.git
+cd CapyFlow
+npx --yes pnpm@10.30.3 install --frozen-lockfile
+npm pack
+npm install -g ./capyflow-1.0.0-alpha.3.tgz
 capyflow --version
 ```
 
