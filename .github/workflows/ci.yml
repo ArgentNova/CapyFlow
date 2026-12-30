@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest, macos-26-intel]
         node: [24, 26]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -41,7 +41,8 @@ jobs:
       - name: Test upgrade from alpha.1 across worktrees
         shell: bash
         run: |
-          previous="$RUNNER_TEMP/alpha1"
+          # GNU tar interprets backslash escapes in Windows paths such as D:\a\_temp.
+          previous="$(cd "$RUNNER_TEMP" && pwd -P)/alpha1"
           mkdir "$previous"
           git archive 20e4a25af3c0a10010e2376b8e672cdc4ad57a90 | tar -x -C "$previous"
           pnpm --dir "$previous" install --frozen-lockfile
