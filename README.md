@@ -14,9 +14,10 @@ CapyFlow is a development workflow for your existing coding agent and Git projec
 
 ## Why CapyFlow?
 
-Ask an agent for CSV export and you might get a working button that exports every order, when you meant to export the filtered list. A month later, someone has to dig through chat to find out whether preserving duplicate rows was intentional. And even a passing test suite may miss an interaction with a new filter on `main`.
-
-CapyFlow gives that work a repeatable path: agree on observable behavior, implement and record the checks, and assess the target branch separately when integration risk warrants it. The next change can start from code and project records.
+- **Your branch is green, but merging into `main` can still break things.** You add CSV export while `main` changes how orders are filtered. Git can merge cleanly and the export can still include the wrong orders. CapyFlow's Cross Check reviews the candidate merge into the chosen target and reports issues and gaps in coverage.
+- **A new request lands and you forget to switch branches.** The export hasn't shipped yet, but the agent starts changing refunds on the same branch. Now both changes are in one PR. Before implementation, CapyFlow asks you to confirm the baseline, development branch, and workspace. Choose a new branch or a separate worktree when the work needs to stay separate.
+- **You open a new session and don't know where to pick up.** Yesterday's work is half done, and the diff alone doesn't tell you which tasks or checks are still pending. In the original workspace, the agent can pick up from the agreed scope, task list, and verification records.
+- **The code changes, but the technical docs fall behind.** The export rules have changed, but the design doc still describes the old behavior. CapyFlow makes maintaining related requirements and design docs part of the workflow, so the agent can update them in the same change and the docs can be reviewed and committed with the code.
 
 ## Open-source alternatives
 
