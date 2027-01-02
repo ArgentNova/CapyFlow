@@ -3,7 +3,7 @@
   <h1>CapyFlow</h1>
   <p><strong>カピバラのように、落ち着いて AI 開発。</strong></p>
   <p>要件からデリバリーまで、大切なことに集中しましょう。</p>
-  <p><a href="https://github.com/ArgentNova/CapyFlow/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush"><img src="https://github.com/ArgentNova/CapyFlow/actions/workflows/ci.yml/badge.svg?branch=main&amp;event=push" alt="main ブランチの CI ステータス"></a> <img src="https://img.shields.io/badge/status-local%20alpha-d7a76b" alt="ローカル Alpha"> <img src="https://img.shields.io/badge/Node.js-24.11%2B%20%7C%2026-183e38" alt="Node.js バージョン"></p>
+  <p><a href="https://github.com/ArgentNova/CapyFlow/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush"><img src="https://github.com/ArgentNova/CapyFlow/actions/workflows/ci.yml/badge.svg?branch=main&amp;event=push" alt="main ブランチの CI ステータス"></a> <a href="https://turnspot.org/#/p/43"><img src="https://turnspot.org/api/badge/ArgentNova/CapyFlow?style=compact" alt="TurnSpot"></a> <img src="https://img.shields.io/badge/status-local%20alpha-d7a76b" alt="ローカル Alpha"> <img src="https://img.shields.io/badge/Node.js-24.11%2B%20%7C%2026-183e38" alt="Node.js バージョン"></p>
   <p><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · 日本語</p>
 </div>
 
