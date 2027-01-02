@@ -1,8 +1,9 @@
+import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { expect, test } from 'vitest'
 import { cli, fixture, managed, testCli } from './support.js'
-import { Repo, run } from '../src/git.js'
+import { Repo } from '../src/git.js'
 import { locked } from '../src/files.js'
 import { feature, show } from '../src/knowledge.js'
 import { configure } from '../src/config.js'
@@ -62,17 +63,25 @@ test('completed offline change survives agent switch and scoped code plus docs c
   expect(r.git('remote')).toBe('')
 })
 
-test('rollback restores synchronous behavior and retains the queued tag and renamed ADR', () => {
-  const root = fixture(false, false).root
-  run(root, process.execPath, [path.resolve('tests/history-fixture.mjs'), root], undefined, {
-    ...process.env,
-    CAPYFLOW_TEST_CLI: testCli,
-  })
-  const history = new Repo(path.join(root, 'history'))
-  expect(history.changes()).toEqual([])
-  expect(history.tree('queued')).toBe(history.tree('worker'))
-  expect(history.git('show', 'HEAD:report.mjs')).toBe(history.git('show', 'excel:report.mjs'))
-})
+// Building several releases and a rollback can exceed the CLI's 90-second command limit.
+const historyTimeout = 180_000
+test(
+  'rollback restores synchronous behavior and retains the queued tag and renamed ADR',
+  { timeout: historyTimeout },
+  () => {
+    const root = fixture(false, false).root
+    execFileSync(process.execPath, [path.resolve('tests/history-fixture.mjs'), root], {
+      cwd: root,
+      env: { ...process.env, CAPYFLOW_TEST_CLI: testCli },
+      timeout: historyTimeout,
+      windowsHide: true,
+    })
+    const history = new Repo(path.join(root, 'history'))
+    expect(history.changes()).toEqual([])
+    expect(history.tree('queued')).toBe(history.tree('worker'))
+    expect(history.git('show', 'HEAD:report.mjs')).toBe(history.git('show', 'excel:report.mjs'))
+  },
+)
 
 test('missing design blocks completion repeatedly without touching progress or evidence', () => {
   const r = fixture()
